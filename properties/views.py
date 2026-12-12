@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Room, Residence, Building
-from .forms import RoomForm, ResidenceForm, BuildingForm
+from .models import Room, Residence, Building, AccommodationType, Pricing
+from .forms import (RoomForm, ResidenceForm, BuildingForm,
+                    AccommodationTypeForm, PricingForm)
 
 
 # ---------- Rooms ----------
@@ -139,3 +140,90 @@ def building_delete(request, pk):
         return redirect('building_list')
     return render(request, 'confirm_delete.html', {'object': building,
                                                    'cancel_url': 'building_list'})
+
+# ---------- Accommodation types ----------
+
+def type_list(request):
+    types = AccommodationType.objects.all()
+    query = request.GET.get('search')
+    if query:
+        types = types.filter(name__contains=query)
+    return render(request, 'type_list.html', {'types': types})
+
+
+def type_add(request):
+    if request.method == 'POST':
+        form = AccommodationTypeForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('type_list')
+    else:
+        form = AccommodationTypeForm()
+    return render(request, 'form.html', {'form': form, 'title': 'Add accommodation type',
+                                         'cancel_url': 'type_list'})
+
+
+def type_edit(request, pk):
+    acc_type = get_object_or_404(AccommodationType, id=pk)
+    if request.method == 'POST':
+        form = AccommodationTypeForm(request.POST, instance=acc_type)
+        if form.is_valid():
+            form.save()
+            return redirect('type_list')
+    else:
+        form = AccommodationTypeForm(instance=acc_type)
+    return render(request, 'form.html', {'form': form, 'title': 'Edit accommodation type',
+                                         'cancel_url': 'type_list'})
+
+
+def type_delete(request, pk):
+    acc_type = get_object_or_404(AccommodationType, id=pk)
+    if request.method == 'POST':
+        acc_type.delete()
+        return redirect('type_list')
+    return render(request, 'confirm_delete.html', {'object': acc_type,
+                                                   'cancel_url': 'type_list'})
+
+
+# ---------- Pricing ----------
+
+def pricing_list(request):
+    prices = Pricing.objects.all()
+    query = request.GET.get('search')
+    if query:
+        prices = prices.filter(residence__name__contains=query)
+    return render(request, 'pricing_list.html', {'prices': prices})
+
+
+def pricing_add(request):
+    if request.method == 'POST':
+        form = PricingForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('pricing_list')
+    else:
+        form = PricingForm()
+    return render(request, 'form.html', {'form': form, 'title': 'Add price',
+                                         'cancel_url': 'pricing_list'})
+
+
+def pricing_edit(request, pk):
+    price = get_object_or_404(Pricing, id=pk)
+    if request.method == 'POST':
+        form = PricingForm(request.POST, instance=price)
+        if form.is_valid():
+            form.save()
+            return redirect('pricing_list')
+    else:
+        form = PricingForm(instance=price)
+    return render(request, 'form.html', {'form': form, 'title': 'Edit price',
+                                         'cancel_url': 'pricing_list'})
+
+
+def pricing_delete(request, pk):
+    price = get_object_or_404(Pricing, id=pk)
+    if request.method == 'POST':
+        price.delete()
+        return redirect('pricing_list')
+    return render(request, 'confirm_delete.html', {'object': price,
+                                                   'cancel_url': 'pricing_list'})

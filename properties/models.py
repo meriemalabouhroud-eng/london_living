@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.core.exceptions import ValidationError
 
 class Residence(models.Model):
     code = models.CharField(max_length=10, unique=True)
@@ -44,6 +45,23 @@ class Pricing(models.Model):
     bills_included = models.BooleanField(default=True)
     discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     conditions = models.TextField(blank=True, default="")
+
+    def clean(self):
+        # skip the checks if required fields are missing (the form shows its own errors)
+        if not (self.residence_id and self.accommodation_type_id
+                and self.start_date and self.end_date):
+            return
+        if self.end_date < self.start_date:
+            raise ValidationError("End date must not be before the start date.")
+        overlap = Pricing.objects.filter(
+            residence=self.residence,
+            accommodation_type=self.accommodation_type,
+            start_date__lte=self.end_date,
+            end_date__gte=self.start_date,
+        ).exclude(pk=self.pk)
+        if overlap.exists():
+            raise ValidationError(
+                "A price already exists for this residence and type during these dates.")
 
     def __str__(self):
         return f"{self.residence} / {self.accommodation_type} ({self.start_date})"
