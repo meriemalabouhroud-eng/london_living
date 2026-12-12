@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 class Residence(models.Model):
@@ -5,9 +6,47 @@ class Residence(models.Model):
     name = models.CharField(max_length=100)
     borough = models.CharField(max_length=50)
     postcode = models.CharField(max_length=10)
+    address = models.CharField(max_length=200, blank=True, default="")
+    phone = models.CharField(max_length=20, blank=True, default="")
+    email = models.EmailField(blank=True, default="")
+    manager = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                null=True, blank=True)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return self.name
+
+class Building(models.Model):
+    residence = models.ForeignKey(Residence, on_delete=models.CASCADE)
+    name = models.CharField(max_length=50)
+
+    def __str__(self):
+        return f"{self.residence.name} - {self.name}"
+
+class AccommodationType(models.Model):
+    name = models.CharField(max_length=50, unique=True)   # single, en-suite, studio, shared flat
+    capacity = models.PositiveIntegerField(default=1)
+    floor_area = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    private_bathroom = models.BooleanField(default=False)
+    furnished = models.BooleanField(default=True)
+    accessible = models.BooleanField(default=False)
+    facilities = models.TextField(blank=True, default="")
+
+    def __str__(self):
+        return self.name
+
+class Pricing(models.Model):
+    residence = models.ForeignKey(Residence, on_delete=models.CASCADE)
+    accommodation_type = models.ForeignKey(AccommodationType, on_delete=models.CASCADE)
+    weekly_rate = models.DecimalField(max_digits=8, decimal_places=2)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    bills_included = models.BooleanField(default=True)
+    discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    conditions = models.TextField(blank=True, default="")
+
+    def __str__(self):
+        return f"{self.residence} / {self.accommodation_type} ({self.start_date})"
 
 class Room(models.Model):
     code = models.CharField(max_length=20, unique=True)

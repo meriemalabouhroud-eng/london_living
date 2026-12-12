@@ -9,14 +9,17 @@
 <body>
 <div class="container mt-4">
     <h4>List of rooms</h4>
+    <a class="btn btn-primary mb-3" href="{% url 'room_add' %}">Add room</a>
+    <form method="GET" class="row g-2 mb-3">
+        <div class="col"><input class="form-control" type="text" name="borough" placeholder="Borough"></div>
+        <div class="col"><input class="form-control" type="text" name="room_type" placeholder="Room type"></div>
+        <div class="col"><input class="form-control" type="number" name="max_rate" placeholder="Max weekly rate"></div>
+        <div class="col"><button class="btn btn-primary" type="submit">Search</button></div>
+    </form>
     <table class="table table-striped table-hover">
         <thead>
             <tr>
-                <th>Code</th>
-                <th>Residence</th>
-                <th>Type</th>
-                <th>Weekly rate (£)</th>
-                <th>Status</th>
+                <th>Code</th><th>Residence</th><th>Type</th><th>Weekly rate (£)</th><th>Status</th><th></th><th></th>
             </tr>
         </thead>
         <tbody>
@@ -27,6 +30,8 @@
                 <td>{{ room.room_type }}</td>
                 <td>{{ room.weekly_rate }}</td>
                 <td>{{ room.status }}</td>
+                <td><a class="btn btn-secondary" href="{% url 'room_edit' room.id %}">Edit</a></td>
+                <td><a class="btn btn-danger" href="{% url 'room_delete' room.id %}">Delete</a></td>
             </tr>
         {% endfor %}
         </tbody>
