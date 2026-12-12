@@ -1,5 +1,8 @@
+import math
+from datetime import datetime
+from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Room, Residence, Building, AccommodationType, Pricing
+from .models import Room, Residence, Building, AccommodationType, Pricing, RoomStatusHistory
 from .forms import (RoomForm, ResidenceForm, BuildingForm,
                     AccommodationTypeForm, PricingForm)
 
@@ -24,7 +27,11 @@ def room_add(request):
     if request.method == 'POST':
         form = RoomForm(request.POST)
         if form.is_valid():
-            form.save()
+            room = form.save()
+            user = request.user if request.user.is_authenticated else None
+            RoomStatusHistory.objects.create(room=room, old_status="",
+                                             new_status=room.status, changed_by=user,
+                                             note="Room created")
             return redirect('room_list')
     else:
         form = RoomForm()
@@ -34,15 +41,22 @@ def room_add(request):
 
 def room_edit(request, pk):
     room = get_object_or_404(Room, id=pk)
+    old_status = room.status      # read BEFORE the form modifies the object
     if request.method == 'POST':
         form = RoomForm(request.POST, instance=room)
         if form.is_valid():
-            form.save()
+            room = form.save()
+            if room.status != old_status:
+                user = request.user if request.user.is_authenticated else None
+                RoomStatusHistory.objects.create(room=room, old_status=old_status,
+                                                 new_status=room.status, changed_by=user)
             return redirect('room_list')
     else:
         form = RoomForm(instance=room)
     return render(request, 'form.html', {'form': form, 'title': 'Edit room',
                                          'cancel_url': 'room_list'})
+
+
 
 
 def room_delete(request, pk):

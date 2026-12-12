@@ -45,6 +45,7 @@ class Pricing(models.Model):
     bills_included = models.BooleanField(default=True)
     discount_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     conditions = models.TextField(blank=True, default="")
+    deposit = models.DecimalField(max_digits=8, decimal_places=2, default=0)
 
     def clean(self):
         # skip the checks if required fields are missing (the form shows its own errors)
@@ -67,11 +68,45 @@ class Pricing(models.Model):
         return f"{self.residence} / {self.accommodation_type} ({self.start_date})"
 
 class Room(models.Model):
+    STATUS_CHOICES = [
+        ("available", "Available"),
+        ("reserved", "Temporarily reserved"),
+        ("occupied", "Occupied"),
+        ("being_prepared", "Being prepared"),
+        ("under_maintenance", "Under maintenance"),
+        ("unavailable", "Unavailable"),
+    ]
+
     code = models.CharField(max_length=20, unique=True)
     residence = models.ForeignKey(Residence, on_delete=models.CASCADE)
+    building = models.ForeignKey(Building, on_delete=models.SET_NULL,
+                                 null=True, blank=True)
+    accommodation_type = models.ForeignKey(AccommodationType, on_delete=models.SET_NULL,
+                                           null=True, blank=True)
+    floor = models.IntegerField(default=0)
     room_type = models.CharField(max_length=30)
     weekly_rate = models.DecimalField(max_digits=8, decimal_places=2)
-    status = models.CharField(max_length=20, default="available")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="available")
+
+    def clean(self):
+        # the building must belong to the chosen residence
+        if self.building_id and self.residence_id and self.building.residence_id != self.residence_id:
+            raise ValidationError("This building does not belong to the selected residence.")
 
     def __str__(self):
         return self.code
+
+class RoomStatusHistory(models.Model):
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="status_history")
+    old_status = models.CharField(max_length=20, blank=True, default="")
+    new_status = models.CharField(max_length=20)
+    changed_at = models.DateTimeField(auto_now_add=True)
+    changed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                   null=True, blank=True)
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        ordering = ["-changed_at"]
+
+    def __str__(self):
+        return f"{self.room} : {self.old_status} -> {self.new_status}"
