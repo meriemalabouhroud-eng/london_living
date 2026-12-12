@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Room, Residence
-from .forms import RoomForm, ResidenceForm
+from .models import Room, Residence, Building
+from .forms import RoomForm, ResidenceForm, BuildingForm
 
 
 # ---------- Rooms ----------
@@ -95,3 +95,47 @@ def residence_delete(request, pk):
         return redirect('residence_list')
     return render(request, 'confirm_delete.html', {'object': residence,
                                                    'cancel_url': 'residence_list'})
+
+
+# ---------- Buildings ----------
+
+def building_list(request):
+    buildings = Building.objects.all()
+    query = request.GET.get('search')
+    if query:
+        buildings = buildings.filter(name__contains=query)
+    return render(request, 'building_list.html', {'buildings': buildings})
+
+
+def building_add(request):
+    if request.method == 'POST':
+        form = BuildingForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('building_list')
+    else:
+        form = BuildingForm()
+    return render(request, 'form.html', {'form': form, 'title': 'Add building',
+                                         'cancel_url': 'building_list'})
+
+
+def building_edit(request, pk):
+    building = get_object_or_404(Building, id=pk)
+    if request.method == 'POST':
+        form = BuildingForm(request.POST, instance=building)
+        if form.is_valid():
+            form.save()
+            return redirect('building_list')
+    else:
+        form = BuildingForm(instance=building)
+    return render(request, 'form.html', {'form': form, 'title': 'Edit building',
+                                         'cancel_url': 'building_list'})
+
+
+def building_delete(request, pk):
+    building = get_object_or_404(Building, id=pk)
+    if request.method == 'POST':
+        building.delete()
+        return redirect('building_list')
+    return render(request, 'confirm_delete.html', {'object': building,
+                                                   'cancel_url': 'building_list'})
