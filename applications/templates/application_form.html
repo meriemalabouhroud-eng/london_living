@@ -1,0 +1,10 @@
+<h4>Application</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <h5>Choices (1 = preferred)</h5>
+  {{ formset.management_form }}
+  {{ formset.non_form_errors }}
+  {% for f in formset %}<fieldset>{{ f.as_p }}</fieldset>{% endfor %}
+  <button type="submit">Save</button>
+</form>

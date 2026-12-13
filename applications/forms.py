@@ -1,5 +1,5 @@
 from django import forms
-from .models import University, Student, Guarantor, Document
+from .models import University, Student, Guarantor, Document, Application, ApplicationChoice
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -20,3 +20,19 @@ class DocumentForm(forms.ModelForm):
     class Meta:
         model = Document
         fields = ["doc_type", "file"]
+class ApplicationForm(forms.ModelForm):
+    class Meta:
+        model = Application
+        fields = ["student", "arrival_date", "end_date", "weekly_budget", "preferences"]
+        widgets = {f: forms.DateInput(attrs={"type": "date"}) for f in ["arrival_date", "end_date"]}
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("arrival_date"), data.get("end_date")
+        if start and end and end <= start:
+            raise forms.ValidationError("End date must be after arrival date.")
+        return data
+
+ChoiceFormSet = forms.inlineformset_factory(
+    Application, ApplicationChoice, fields=["rank", "room_type", "residence", "borough"],
+    min_num=1, validate_min=True, extra=2, can_delete=False)

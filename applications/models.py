@@ -62,3 +62,34 @@ class Document(models.Model):
     doc_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     file = models.FileField(upload_to="students/")
     uploaded_at = models.DateTimeField(auto_now_add=True)
+
+class Application(models.Model):
+    STATUS_CHOICES = [("new", "New"), ("incomplete", "To complete"), ("review", "Under review"),
+                      ("accepted", "Accepted"), ("refused", "Refused"),
+                      ("waiting", "Waiting list"), ("withdrawn", "Withdrawn")]
+    student = models.ForeignKey(Student, on_delete=models.PROTECT, related_name="applications")
+    arrival_date = models.DateField()
+    end_date = models.DateField()
+    weekly_budget = models.DecimalField(max_digits=8, decimal_places=2)
+    preferences = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="new")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def missing_items(self):
+        s = self.student
+        fields = ["phone", "address", "university", "student_number", "programme", "level"]
+        missing = [f.replace("_", " ") for f in fields if not getattr(s, f)]
+        if not s.documents.filter(doc_type__in=["enrolment", "admission"]).exists():
+            missing.append("proof of enrolment or admission letter")
+        return missing
+
+class ApplicationChoice(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="choices")
+    rank = models.PositiveSmallIntegerField()
+    room_type = models.CharField(max_length=30)
+    residence = models.ForeignKey("properties.Residence", on_delete=models.PROTECT, null=True, blank=True)
+    borough = models.CharField(max_length=50, blank=True)
+
+    class Meta:
+        ordering = ["rank"]
+        unique_together = ["application", "rank"]

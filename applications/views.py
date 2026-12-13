@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
-from .models import University, Student, Guarantor, Document
-from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm
+from .models import University, Student, Guarantor, Document, Application
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet
 
 
 def university_list(request):
@@ -99,3 +99,24 @@ def document_delete(request, pk):
     if request.method == "POST":
         document.delete()
     return redirect("document_list", student_id=document.student_id)
+def application_list(request):
+    status = request.GET.get("status", "")
+    applications = Application.objects.order_by("-created_at")
+    if status:
+        applications = applications.filter(status=status)
+    return render(request, "application_list.html",
+                  {"applications": applications, "statuses": Application.STATUS_CHOICES})
+
+def application_form(request, pk=None):
+    application = get_object_or_404(Application, id=pk) if pk else Application()
+    form = ApplicationForm(request.POST or None, instance=application)
+    formset = ChoiceFormSet(request.POST or None, instance=application)
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        form.save()
+        formset.save()
+        return redirect("application_detail", pk=application.id)
+    return render(request, "application_form.html", {"form": form, "formset": formset})
+
+def application_detail(request, pk):
+    application = get_object_or_404(Application, id=pk)
+    return render(request, "application_detail.html", {"application": application})

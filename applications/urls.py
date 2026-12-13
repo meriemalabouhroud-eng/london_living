@@ -16,4 +16,8 @@ urlpatterns = [
     path("guarantors/<int:pk>/delete/", views.guarantor_delete, name="guarantor_delete"),
     path("students/<int:student_id>/documents/", views.document_list, name="document_list"),
     path("documents/<int:pk>/delete/", views.document_delete, name="document_delete"),
+    path("applications/", views.application_list, name="application_list"),
+    path("applications/add/", views.application_form, name="application_add"),
+    path("applications/<int:pk>/edit/", views.application_form, name="application_edit"),
+    path("applications/<int:pk>/", views.application_detail, name="application_detail"),
 ]
