@@ -1,0 +1,7 @@
+<h4>Student</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+  <a href="{% url 'student_list' %}">Cancel</a>
+</form>

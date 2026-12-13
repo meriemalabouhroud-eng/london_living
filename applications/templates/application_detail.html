@@ -1,0 +1,14 @@
+<h4>{{ application.student }} : {{ application.get_status_display }}</h4>
+<p>{{ application.arrival_date }} → {{ application.end_date }}, £{{ application.weekly_budget }}/week</p>
+<ol>
+  {% for c in application.choices.all %}
+  <li>{{ c.room_type }} - {{ c.residence|default:c.borough }}</li>
+  {% endfor %}
+</ol>
+<h5>Missing items</h5>
+<ul>
+  {% for item in application.missing_items %}<li>{{ item }}</li>
+  {% empty %}<li>Complete file.</li>{% endfor %}
+</ul>
+<a href="{% url 'application_edit' application.id %}">Edit</a> |
+<a href="{% url 'application_list' %}">Back</a>

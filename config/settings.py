@@ -127,7 +127,7 @@ STATIC_URL = 'static/'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
+    }
 }
 LOGIN_URL = "admin:login"
 MEDIA_URL = "media/"
