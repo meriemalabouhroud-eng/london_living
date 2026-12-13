@@ -7,6 +7,9 @@ from properties.models import Room
 from .roles import has_role, role_required
 from django.db.models import Count, Q
 from .forms import RoomFilterForm
+from datetime import timedelta
+from django.utils import timezone
+from applications.models import Application, Booking
 @login_required
 def home(request):
     return render(request, "dashboard/home.html", {
@@ -23,10 +26,28 @@ def get_cards(user):
         cards += [
             ("Available rooms", Room.objects.filter(status="available").count()),
             ("Occupied rooms", Room.objects.filter(status="occupied").count()),
-            ("Unavailable rooms", Room.objects.filter(status__in=["maintenance", "unavailable"]).count()),
+            ("Unavailable rooms", Room.objects.filter(status__in=["under_maintenance", "unavailable"]).count()),
             ("Open incidents", open_requests.count()),
             ("Overdue interventions", sum(r.is_overdue for r in open_requests)),
         ]
+    if has_role(user, "Residence Manager"):
+        today = timezone.localdate()
+        next_week = today + timedelta(days=7)
+        confirmed = Booking.objects.filter(status="confirmed")
+        cards += [
+            ("Arrivals (7 days)", confirmed.filter(start_date__range=(today, next_week)).count()),
+            ("Departures (7 days)", confirmed.filter(end_date__range=(today, next_week)).count()),
+        ]
+    if has_role(user, "Accommodation Officer"):
+        applications = Application.objects.select_related("student")
+        to_decide = applications.filter(status__in=["new", "review"])
+        incomplete = applications.filter(status__in=["new", "review", "incomplete"])
+        cards += [
+            ("New applications", applications.filter(status="new").count()),
+            ("Incomplete files", sum(bool(a.missing_items()) for a in incomplete)),
+            ("Awaiting decision", to_decide.count()),
+            ("Bookings to confirm", Booking.objects.filter(status="pending").count()),
+        ]    
     if user.groups.filter(name="Student").exists():
         cards += [
             ("My open requests", open_requests.filter(student=user).count()),
@@ -65,7 +86,7 @@ def rate(occupied, total):
 
 
 def occupancy_by(rooms, field):
-    operable = ~Q(status__in=["maintenance", "unavailable"])
+    operable = ~Q(status__in=["under_maintenance", "unavailable"])
     rows = rooms.values(field).annotate(
         total=Count("id", filter=operable),
         occupied=Count("id", filter=Q(status="occupied")),
@@ -93,7 +114,7 @@ def analytics(request):
             if value:
                 rooms = rooms.filter(**{lookup: value})
 
-    operable = rooms.exclude(status__in=["maintenance", "unavailable"]).count()
+    operable = rooms.exclude(status__in=["under_maintenance", "unavailable"]).count()
     occupied = rooms.filter(status="occupied").count()
     by_status = rooms.values("status").annotate(total=Count("id")).order_by("status")
 
