@@ -26,4 +26,6 @@ urlpatterns = [
     path('pricing/add/', views.pricing_add, name='pricing_add'),
     path('pricing/edit/<int:pk>/', views.pricing_edit, name='pricing_edit'),
     path('pricing/delete/<int:pk>/', views.pricing_delete, name='pricing_delete'),
+    path('rooms/history/<int:pk>/', views.room_history, name='room_history'),
+    path('estimate/', views.cost_estimate, name='cost_estimate'),
 ]

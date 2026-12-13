@@ -2,7 +2,8 @@ import math
 from datetime import datetime
 from decimal import Decimal
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import Room, Residence, Building, AccommodationType, Pricing, RoomStatusHistory
+from .models import (Room, Residence, Building, AccommodationType,
+                     Pricing, RoomStatusHistory)
 from .forms import (RoomForm, ResidenceForm, BuildingForm,
                     AccommodationTypeForm, PricingForm)
 
@@ -57,8 +58,6 @@ def room_edit(request, pk):
                                          'cancel_url': 'room_list'})
 
 
-
-
 def room_delete(request, pk):
     room = get_object_or_404(Room, id=pk)
     if request.method == 'POST':
@@ -66,6 +65,12 @@ def room_delete(request, pk):
         return redirect('room_list')
     return render(request, 'confirm_delete.html', {'object': room,
                                                    'cancel_url': 'room_list'})
+
+
+def room_history(request, pk):
+    room = get_object_or_404(Room, id=pk)
+    history = room.status_history.all()
+    return render(request, 'room_history.html', {'room': room, 'history': history})
 
 
 # ---------- Residences ----------
@@ -155,6 +160,7 @@ def building_delete(request, pk):
     return render(request, 'confirm_delete.html', {'object': building,
                                                    'cancel_url': 'building_list'})
 
+
 # ---------- Accommodation types ----------
 
 def type_list(request):
@@ -241,3 +247,47 @@ def pricing_delete(request, pk):
         return redirect('pricing_list')
     return render(request, 'confirm_delete.html', {'object': price,
                                                    'cancel_url': 'pricing_list'})
+
+
+# ---------- Cost estimate ----------
+
+def cost_estimate(request):
+    rooms = Room.objects.all()
+    result = None
+    error = None
+    room_id = request.GET.get('room')
+    start = request.GET.get('start_date')
+    end = request.GET.get('end_date')
+    if room_id and start and end:
+        room = get_object_or_404(Room, id=room_id)
+        try:
+            start_date = datetime.strptime(start, "%Y-%m-%d").date()
+            end_date = datetime.strptime(end, "%Y-%m-%d").date()
+        except ValueError:
+            error = "Invalid dates."
+        else:
+            if end_date <= start_date:
+                error = "The end date must be after the start date."
+            else:
+                price = Pricing.objects.filter(
+                    residence=room.residence,
+                    accommodation_type=room.accommodation_type,
+                    start_date__lte=start_date,
+                    end_date__gte=start_date,
+                ).first()
+                if price:
+                    rate, discount, deposit = price.weekly_rate, price.discount_percent, price.deposit
+                    source = "Pricing table"
+                else:
+                    rate, discount, deposit = room.weekly_rate, Decimal(0), Decimal(0)
+                    source = "Room reference rate (no price found for these dates)"
+                weeks = math.ceil((end_date - start_date).days / 7)
+                gross = rate * weeks
+                discount_amount = gross * discount / 100
+                result = {
+                    'room': room, 'weeks': weeks, 'rate': rate, 'source': source,
+                    'gross': gross, 'discount_amount': discount_amount,
+                    'rent_total': gross - discount_amount, 'deposit': deposit,
+                }
+    return render(request, 'cost_estimate.html',
+                  {'rooms': rooms, 'result': result, 'error': error})
