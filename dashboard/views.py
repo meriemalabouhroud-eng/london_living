@@ -1,0 +1,115 @@
+from django.shortcuts import get_object_or_404, redirect,render
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from .models import Favourite, Notification
+from maintenance.models import MaintenanceRequest
+from properties.models import Room
+from .roles import has_role, role_required
+from django.db.models import Count, Q
+from .forms import RoomFilterForm
+@login_required
+def home(request):
+    return render(request, "dashboard/home.html", {
+        "favourites": Favourite.objects.filter(user=request.user),
+        "shortcuts": Favourite.SHORTCUTS,
+        "cards": get_cards(request.user),
+    })
+
+
+def get_cards(user):
+    cards = []
+    open_requests = MaintenanceRequest.objects.exclude(status__in=["resolved", "closed", "rejected"])
+    if has_role(user, "Residence Manager"):
+        cards += [
+            ("Available rooms", Room.objects.filter(status="available").count()),
+            ("Occupied rooms", Room.objects.filter(status="occupied").count()),
+            ("Unavailable rooms", Room.objects.filter(status__in=["maintenance", "unavailable"]).count()),
+            ("Open incidents", open_requests.count()),
+            ("Overdue interventions", sum(r.is_overdue for r in open_requests)),
+        ]
+    if user.groups.filter(name="Student").exists():
+        cards += [
+            ("My open requests", open_requests.filter(student=user).count()),
+            ("Unread messages", Notification.objects.filter(user=user, is_read=False).count()),
+        ]
+    return cards
+@login_required
+@require_POST
+def add_favourite(request):
+    url_name = request.POST.get("url_name")
+    if url_name in dict(Favourite.SHORTCUTS):
+        Favourite.objects.get_or_create(user=request.user, url_name=url_name)
+    return redirect("dashboard")
+
+
+@login_required
+@require_POST
+def remove_favourite(request, pk):
+    Favourite.objects.filter(pk=pk, user=request.user).delete()
+    return redirect("dashboard")
+@login_required
+def notification_list(request):
+    notifications = Notification.objects.filter(user=request.user).order_by("-created_at")
+    return render(request, "dashboard/notifications.html", {"notifications": notifications})
+
+
+@login_required
+@require_POST
+def mark_read(request, pk):
+    notification = get_object_or_404(Notification, pk=pk, user=request.user)
+    notification.is_read = True
+    notification.save()
+    return redirect("notification_list")
+def rate(occupied, total):
+    return round(occupied * 100 / total, 1) if total else 0
+
+
+def occupancy_by(rooms, field):
+    operable = ~Q(status__in=["maintenance", "unavailable"])
+    rows = rooms.values(field).annotate(
+        total=Count("id", filter=operable),
+        occupied=Count("id", filter=Q(status="occupied")),
+    ).order_by(field)
+    return {
+        "labels": [row[field] for row in rows],
+        "values": [rate(row["occupied"], row["total"]) for row in rows],
+    }
+
+
+@login_required
+@role_required("Residence Manager")
+def analytics(request):
+    rooms = Room.objects.all()
+    filters = RoomFilterForm(request.GET or None)
+    if filters.is_valid():
+        lookups = {
+            "residence": "residence",
+            "borough": "residence__borough",
+            "room_type": "room_type",
+            "status": "status",
+        }
+        for field, lookup in lookups.items():
+            value = filters.cleaned_data[field]
+            if value:
+                rooms = rooms.filter(**{lookup: value})
+
+    operable = rooms.exclude(status__in=["maintenance", "unavailable"]).count()
+    occupied = rooms.filter(status="occupied").count()
+    by_status = rooms.values("status").annotate(total=Count("id")).order_by("status")
+
+    return render(request, "dashboard/analytics.html", {
+        "filters": filters,
+        "operable": operable,
+        "occupied": occupied,
+        "available": rooms.filter(status="available").count(),
+        "reserved": rooms.filter(status="reserved").count(),
+        "occupancy_rate": rate(occupied, operable),
+        "chart_data": {
+            "status": {
+                "labels": [row["status"] for row in by_status],
+                "values": [row["total"] for row in by_status],
+            },
+            "residence": occupancy_by(rooms, "residence__name"),
+            "type": occupancy_by(rooms, "room_type"),
+        },
+    })
