@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
 from .models import University, Student, Guarantor, Document, Application
-from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm
 
 
 def university_list(request):
@@ -119,4 +119,13 @@ def application_form(request, pk=None):
 
 def application_detail(request, pk):
     application = get_object_or_404(Application, id=pk)
-    return render(request, "application_detail.html", {"application": application})
+    form = DecisionForm(request.POST or None)
+    if form.is_valid():
+        decision = form.save(commit=False)
+        decision.application = application
+        decision.save()
+        application.status = decision.status
+        application.save()
+        return redirect("application_detail", pk=application.id)
+    return render(request, "application_detail.html",
+                  {"application": application, "form": form})

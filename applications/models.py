@@ -93,3 +93,11 @@ class ApplicationChoice(models.Model):
     class Meta:
         ordering = ["rank"]
         unique_together = ["application", "rank"]
+class Decision(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="decisions")
+    status = models.CharField(max_length=20, choices=Application.STATUS_CHOICES)
+    comment = models.TextField(blank=True)
+    decided_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decided_at"]
