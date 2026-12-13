@@ -1,15 +1,22 @@
 import math
 from datetime import datetime
 from decimal import Decimal
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
+from accounts.decorators import role_required
 from .models import (Room, Residence, Building, AccommodationType,
                      Pricing, RoomStatusHistory)
 from .forms import (RoomForm, ResidenceForm, BuildingForm,
                     AccommodationTypeForm, PricingForm)
 
+# Roles allowed to manage the reference tables
+MANAGERS = ("Residence Manager",)
+STAFF = ("Residence Manager", "Accommodation Officer")
+
 
 # ---------- Rooms ----------
 
+@login_required
 def room_list(request):
     rooms = Room.objects.all()
     borough = request.GET.get('borough')
@@ -24,14 +31,15 @@ def room_list(request):
     return render(request, 'room_list.html', {'rooms': rooms})
 
 
+@role_required(*MANAGERS)
 def room_add(request):
     if request.method == 'POST':
         form = RoomForm(request.POST)
         if form.is_valid():
             room = form.save()
-            user = request.user if request.user.is_authenticated else None
             RoomStatusHistory.objects.create(room=room, old_status="",
-                                             new_status=room.status, changed_by=user,
+                                             new_status=room.status,
+                                             changed_by=request.user,
                                              note="Room created")
             return redirect('room_list')
     else:
@@ -40,6 +48,7 @@ def room_add(request):
                                          'cancel_url': 'room_list'})
 
 
+@role_required(*MANAGERS)
 def room_edit(request, pk):
     room = get_object_or_404(Room, id=pk)
     old_status = room.status      # read BEFORE the form modifies the object
@@ -48,9 +57,9 @@ def room_edit(request, pk):
         if form.is_valid():
             room = form.save()
             if room.status != old_status:
-                user = request.user if request.user.is_authenticated else None
                 RoomStatusHistory.objects.create(room=room, old_status=old_status,
-                                                 new_status=room.status, changed_by=user)
+                                                 new_status=room.status,
+                                                 changed_by=request.user)
             return redirect('room_list')
     else:
         form = RoomForm(instance=room)
@@ -58,6 +67,7 @@ def room_edit(request, pk):
                                          'cancel_url': 'room_list'})
 
 
+@role_required(*MANAGERS)
 def room_delete(request, pk):
     room = get_object_or_404(Room, id=pk)
     if request.method == 'POST':
@@ -67,6 +77,7 @@ def room_delete(request, pk):
                                                    'cancel_url': 'room_list'})
 
 
+@login_required
 def room_history(request, pk):
     room = get_object_or_404(Room, id=pk)
     history = room.status_history.all()
@@ -75,6 +86,7 @@ def room_history(request, pk):
 
 # ---------- Residences ----------
 
+@role_required(*STAFF)
 def residence_list(request):
     residences = Residence.objects.all()
     query = request.GET.get('search')
@@ -83,6 +95,7 @@ def residence_list(request):
     return render(request, 'residence_list.html', {'residences': residences})
 
 
+@role_required(*MANAGERS)
 def residence_add(request):
     if request.method == 'POST':
         form = ResidenceForm(request.POST)
@@ -95,6 +108,7 @@ def residence_add(request):
                                          'cancel_url': 'residence_list'})
 
 
+@role_required(*MANAGERS)
 def residence_edit(request, pk):
     residence = get_object_or_404(Residence, id=pk)
     if request.method == 'POST':
@@ -108,6 +122,7 @@ def residence_edit(request, pk):
                                          'cancel_url': 'residence_list'})
 
 
+@role_required(*MANAGERS)
 def residence_delete(request, pk):
     residence = get_object_or_404(Residence, id=pk)
     if request.method == 'POST':
@@ -119,6 +134,7 @@ def residence_delete(request, pk):
 
 # ---------- Buildings ----------
 
+@role_required(*STAFF)
 def building_list(request):
     buildings = Building.objects.all()
     query = request.GET.get('search')
@@ -127,6 +143,7 @@ def building_list(request):
     return render(request, 'building_list.html', {'buildings': buildings})
 
 
+@role_required(*MANAGERS)
 def building_add(request):
     if request.method == 'POST':
         form = BuildingForm(request.POST)
@@ -139,6 +156,7 @@ def building_add(request):
                                          'cancel_url': 'building_list'})
 
 
+@role_required(*MANAGERS)
 def building_edit(request, pk):
     building = get_object_or_404(Building, id=pk)
     if request.method == 'POST':
@@ -152,6 +170,7 @@ def building_edit(request, pk):
                                          'cancel_url': 'building_list'})
 
 
+@role_required(*MANAGERS)
 def building_delete(request, pk):
     building = get_object_or_404(Building, id=pk)
     if request.method == 'POST':
@@ -163,6 +182,7 @@ def building_delete(request, pk):
 
 # ---------- Accommodation types ----------
 
+@role_required(*STAFF)
 def type_list(request):
     types = AccommodationType.objects.all()
     query = request.GET.get('search')
@@ -171,6 +191,7 @@ def type_list(request):
     return render(request, 'type_list.html', {'types': types})
 
 
+@role_required(*MANAGERS)
 def type_add(request):
     if request.method == 'POST':
         form = AccommodationTypeForm(request.POST)
@@ -183,6 +204,7 @@ def type_add(request):
                                          'cancel_url': 'type_list'})
 
 
+@role_required(*MANAGERS)
 def type_edit(request, pk):
     acc_type = get_object_or_404(AccommodationType, id=pk)
     if request.method == 'POST':
@@ -196,6 +218,7 @@ def type_edit(request, pk):
                                          'cancel_url': 'type_list'})
 
 
+@role_required(*MANAGERS)
 def type_delete(request, pk):
     acc_type = get_object_or_404(AccommodationType, id=pk)
     if request.method == 'POST':
@@ -207,6 +230,7 @@ def type_delete(request, pk):
 
 # ---------- Pricing ----------
 
+@role_required(*STAFF)
 def pricing_list(request):
     prices = Pricing.objects.all()
     query = request.GET.get('search')
@@ -215,6 +239,7 @@ def pricing_list(request):
     return render(request, 'pricing_list.html', {'prices': prices})
 
 
+@role_required(*MANAGERS)
 def pricing_add(request):
     if request.method == 'POST':
         form = PricingForm(request.POST)
@@ -227,6 +252,7 @@ def pricing_add(request):
                                          'cancel_url': 'pricing_list'})
 
 
+@role_required(*MANAGERS)
 def pricing_edit(request, pk):
     price = get_object_or_404(Pricing, id=pk)
     if request.method == 'POST':
@@ -240,6 +266,7 @@ def pricing_edit(request, pk):
                                          'cancel_url': 'pricing_list'})
 
 
+@role_required(*MANAGERS)
 def pricing_delete(request, pk):
     price = get_object_or_404(Pricing, id=pk)
     if request.method == 'POST':
@@ -251,6 +278,7 @@ def pricing_delete(request, pk):
 
 # ---------- Cost estimate ----------
 
+@login_required
 def cost_estimate(request):
     rooms = Room.objects.all()
     result = None

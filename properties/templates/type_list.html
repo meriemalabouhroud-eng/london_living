@@ -13,6 +13,11 @@
         <div class="col"><input class="form-control" type="text" name="search" placeholder="Type name"></div>
         <div class="col"><button class="btn btn-primary" type="submit">Search</button></div>
     </form>
+    <span class="ms-3">{{ user.username }}</span>
+<form method="POST" action="{% url 'logout' %}" class="d-inline">
+    {% csrf_token %}
+    <button class="btn btn-outline-dark" type="submit">Log out</button>
+</form>
     <table class="table table-striped table-hover">
         <thead>
             <tr><th>Name</th><th>Capacity</th><th>Area (m²)</th><th>Private bathroom</th><th>Accessible</th><th></th><th></th></tr>
