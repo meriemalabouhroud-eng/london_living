@@ -1,5 +1,5 @@
 from django import forms
-from .models import University, Student, Guarantor, Document, Application, ApplicationChoice, Decision
+from .models import University, Student, Guarantor, Document, Application, ApplicationChoice, Decision, Booking
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -47,3 +47,8 @@ class DecisionForm(forms.ModelForm):
         if data.get("status") == "refused" and not data.get("comment"):
             raise forms.ValidationError("Give the reason for the refusal.")
         return data
+class OfferForm(forms.ModelForm):
+    class Meta:
+        model = Booking
+        fields = ["room", "start_date", "end_date"]
+        widgets = {f: forms.DateInput(attrs={"type": "date"}) for f in ["start_date", "end_date"]}

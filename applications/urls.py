@@ -20,4 +20,7 @@ urlpatterns = [
     path("applications/add/", views.application_form, name="application_add"),
     path("applications/<int:pk>/edit/", views.application_form, name="application_edit"),
     path("applications/<int:pk>/", views.application_detail, name="application_detail"),
+    path("applications/<int:application_id>/offer/", views.offer_add, name="offer_add"),
+    path("bookings/", views.booking_list, name="booking_list"),
+    path("bookings/<int:pk>/<str:status>/", views.booking_status, name="booking_status"),
 ]

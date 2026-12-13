@@ -25,3 +25,6 @@
   <li>{{ d.decided_at|date:"d/m/Y H:i" }} - {{ d.get_status_display }} {{ d.comment }}</li>
   {% empty %}<li>No decision yet.</li>{% endfor %}
 </ul>
+{% if application.status == "accepted" %}
+<a href="{% url 'offer_add' application.id %}">Offer a room</a>
+{% endif %}
