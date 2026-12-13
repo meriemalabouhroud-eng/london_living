@@ -1,5 +1,5 @@
 from django import forms
-from .models import University, Student
+from .models import University, Student, Guarantor
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -12,3 +12,7 @@ class StudentForm(forms.ModelForm):
         fields = "__all__"
         widgets = {f: forms.DateInput(attrs={"type": "date"})
                    for f in ["date_of_birth", "study_start_date", "arrival_date"]}
+class GuarantorForm(forms.ModelForm):
+    class Meta:
+        model = Guarantor
+        fields = "__all__"

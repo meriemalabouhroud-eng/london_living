@@ -41,3 +41,17 @@ class Booking(models.Model):
 
     def __str__(self):
         return f"{self.student} - {self.room} ({self.start_date})"
+class Guarantor(models.Model):
+    STATUS_CHOICES = [("pending", "Pending"), ("incomplete", "More information needed"),
+                      ("accepted", "Accepted"), ("rejected", "Rejected")]
+    name = models.CharField(max_length=100)
+    relationship = models.CharField(max_length=50)
+    address = models.CharField(max_length=255)
+    phone = models.CharField(max_length=20)
+    email = models.EmailField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    document = models.FileField(upload_to="guarantors/", blank=True)
+    students = models.ManyToManyField(Student, blank=True, related_name="guarantors")
+
+    def __str__(self):
+        return self.name

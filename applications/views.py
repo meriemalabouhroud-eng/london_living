@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
-from .models import University, Student
-from .forms import UniversityForm, StudentForm
+from .models import University, Student, Guarantor
+from .forms import UniversityForm, StudentForm, GuarantorForm
 
 
 def university_list(request):
@@ -65,3 +65,22 @@ def student_delete(request, pk):
         except ProtectedError:
             error = "This student has linked records and cannot be deleted."
     return render(request, "student_delete.html", {"student": student, "error": error})
+def guarantor_list(request):
+    query = request.GET.get("search", "")
+    guarantors = Guarantor.objects.filter(name__icontains=query).order_by("name")
+    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query})
+
+def guarantor_form(request, pk=None):
+    guarantor = get_object_or_404(Guarantor, id=pk) if pk else None
+    form = GuarantorForm(request.POST or None, request.FILES or None, instance=guarantor)
+    if form.is_valid():
+        form.save()
+        return redirect("guarantor_list")
+    return render(request, "guarantor_form.html", {"form": form})
+
+def guarantor_delete(request, pk):
+    guarantor = get_object_or_404(Guarantor, id=pk)
+    if request.method == "POST":
+        guarantor.delete()
+        return redirect("guarantor_list")
+    return render(request, "guarantor_delete.html", {"guarantor": guarantor})
