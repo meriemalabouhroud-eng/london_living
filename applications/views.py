@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from .models import University
-from .forms import UniversityForm
+from django.db.models import Q, ProtectedError
+from .models import University, Student
+from .forms import UniversityForm, StudentForm
 
 
 def university_list(request):
@@ -39,3 +40,28 @@ def university_delete(request, pk):
         university.delete()
         return redirect("university_list")
     return render(request, "university_delete.html", {"university": university})
+def student_list(request):
+    query = request.GET.get("search", "")
+    students = Student.objects.filter(
+        Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query)
+    ).order_by("last_name")
+    return render(request, "student_list.html", {"students": students, "query": query})
+
+def student_form(request, pk=None):
+    student = get_object_or_404(Student, id=pk) if pk else None
+    form = StudentForm(request.POST or None, instance=student)
+    if form.is_valid():
+        form.save()
+        return redirect("student_list")
+    return render(request, "student_form.html", {"form": form})
+
+def student_delete(request, pk):
+    student = get_object_or_404(Student, id=pk)
+    error = ""
+    if request.method == "POST":
+        try:
+            student.delete()
+            return redirect("student_list")
+        except ProtectedError:
+            error = "This student has linked records and cannot be deleted."
+    return render(request, "student_delete.html", {"student": student, "error": error})
