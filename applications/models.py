@@ -55,3 +55,10 @@ class Guarantor(models.Model):
 
     def __str__(self):
         return self.name
+class Document(models.Model):
+    TYPE_CHOICES = [("enrolment", "Proof of enrolment"),
+                    ("admission", "Admission letter"), ("other", "Other")]
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="documents")
+    doc_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
+    file = models.FileField(upload_to="students/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)

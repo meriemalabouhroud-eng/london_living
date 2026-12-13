@@ -14,8 +14,9 @@
       <td>{{ s.first_name }}</td><td>{{ s.last_name }}</td><td>{{ s.email }}</td>
       <td>{{ s.university|default:"-" }}</td>
       <td class="d-print-none">
-        <a href="{% url 'student_edit' s.id %}">Edit</a> |
-        <a href="{% url 'student_delete' s.id %}">Delete</a>
+       <a href="{% url 'document_list' s.id %}">Documents</a> |
+       <a href="{% url 'student_edit' s.id %}">Edit</a> |
+       <a href="{% url 'student_delete' s.id %}">Delete</a>
       </td>
     </tr>
     {% empty %}

@@ -1,5 +1,5 @@
 from django import forms
-from .models import University, Student, Guarantor
+from .models import University, Student, Guarantor, Document
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -16,3 +16,7 @@ class GuarantorForm(forms.ModelForm):
     class Meta:
         model = Guarantor
         fields = "__all__"
+class DocumentForm(forms.ModelForm):
+    class Meta:
+        model = Document
+        fields = ["doc_type", "file"]

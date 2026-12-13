@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
-from .models import University, Student, Guarantor
-from .forms import UniversityForm, StudentForm, GuarantorForm
+from .models import University, Student, Guarantor, Document
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm
 
 
 def university_list(request):
@@ -84,3 +84,18 @@ def guarantor_delete(request, pk):
         guarantor.delete()
         return redirect("guarantor_list")
     return render(request, "guarantor_delete.html", {"guarantor": guarantor})
+def document_list(request, student_id):
+    student = get_object_or_404(Student, id=student_id)
+    form = DocumentForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        document = form.save(commit=False)
+        document.student = student
+        document.save()
+        return redirect("document_list", student_id=student.id)
+    return render(request, "document_list.html", {"student": student, "form": form})
+
+def document_delete(request, pk):
+    document = get_object_or_404(Document, id=pk)
+    if request.method == "POST":
+        document.delete()
+    return redirect("document_list", student_id=document.student_id)

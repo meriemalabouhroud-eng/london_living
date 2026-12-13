@@ -1,0 +1,19 @@
+<h4>Documents of {{ student }}</h4>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Upload</button>
+</form>
+<ul>
+  {% for d in student.documents.all %}
+  <li>
+    {{ d.get_doc_type_display }} : <a href="{{ d.file.url }}">open</a>
+    <form method="post" action="{% url 'document_delete' d.id %}" style="display:inline">
+      {% csrf_token %}<button type="submit">Delete</button>
+    </form>
+  </li>
+  {% empty %}
+  <li>No document yet.</li>
+  {% endfor %}
+</ul>
+<a href="{% url 'student_list' %}">Back</a>
