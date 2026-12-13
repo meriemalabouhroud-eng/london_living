@@ -17,6 +17,7 @@ STAFF = ("Residence Manager", "Accommodation Officer")
 # ---------- Rooms ----------
 
 @login_required
+@login_required
 def room_list(request):
     rooms = Room.objects.all()
     borough = request.GET.get('borough')
@@ -28,7 +29,9 @@ def room_list(request):
         rooms = rooms.filter(room_type__contains=room_type)
     if max_rate:
         rooms = rooms.filter(weekly_rate__lte=max_rate)
-    return render(request, 'room_list.html', {'rooms': rooms})
+    can_manage = (request.user.is_superuser or
+                  request.user.groups.filter(name__in=MANAGERS).exists())
+    return render(request, 'room_list.html', {'rooms': rooms, 'can_manage': can_manage})
 
 
 @role_required(*MANAGERS)
