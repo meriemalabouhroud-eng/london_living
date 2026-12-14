@@ -3,8 +3,13 @@
 {% block content %}
 <h2>Dashboard</h2>
 <p>Welcome {{ user.username }}</p>
-<a class="btn btn-outline-primary mb-3" href="{% url 'analytics' %}">Occupancy analytics</a>
-<a class="btn btn-outline-primary mb-3" href="{% url 'application_analytics' %}">Application analytics</a>
+
+{% if can_occupancy %}
+  <a class="btn btn-outline-primary mb-3" href="{% url 'analytics' %}">Occupancy analytics</a>
+{% endif %}
+{% if can_applications %}
+  <a class="btn btn-outline-primary mb-3" href="{% url 'application_analytics' %}">Application analytics</a>
+{% endif %}
 
 <div class="row g-3">
   {% for title, value in cards %}
@@ -18,6 +23,46 @@
     </div>
   {% endfor %}
 </div>
+
+{% if student %}
+  <h4 class="mt-4">My applications</h4>
+  <ul class="list-group">
+    {% for a in applications %}
+      <li class="list-group-item">
+        {{ a.created_at|date:"d/m/Y" }}: <b>{{ a.get_status_display }}</b>
+        {% if a.status == "new" or a.status == "incomplete" or a.status == "review" %}
+          {% with missing=a.missing_items %}
+            {% if missing %}<div class="text-danger">Missing: {{ missing|join:", " }}</div>{% endif %}
+          {% endwith %}
+        {% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item">No application yet. <a href="{% url 'my_application_add' %}">Apply</a></li>
+    {% endfor %}
+  </ul>
+
+  <h4 class="mt-4">My bookings</h4>
+  <ul class="list-group">
+    {% for b in bookings %}
+      <li class="list-group-item">
+        Room {{ b.room }}: {{ b.start_date|date:"d/m/Y" }} - {{ b.end_date|date:"d/m/Y" }}
+        <b>{{ b.get_status_display }}</b>
+        {% if b.status == "pending" %}<a href="{% url 'my_bookings' %}">Answer</a>{% endif %}
+      </li>
+    {% empty %}
+      <li class="list-group-item">No booking yet</li>
+    {% endfor %}
+  </ul>
+
+  <h4 class="mt-4">Recent messages</h4>
+  <ul class="list-group">
+    {% for n in latest_notifications %}
+      <li class="list-group-item">{{ n.message }}</li>
+    {% empty %}
+      <li class="list-group-item">No messages</li>
+    {% endfor %}
+  </ul>
+{% endif %}
 
 <h4 class="mt-4">My favourites</h4>
 <ul class="list-group mb-3">

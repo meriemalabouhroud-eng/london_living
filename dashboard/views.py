@@ -18,8 +18,22 @@ def home(request):
         "favourites": Favourite.objects.filter(user=request.user),
         "shortcuts": Favourite.SHORTCUTS,
         "cards": get_cards(request.user),
+        "can_occupancy": has_role(request.user, "Residence Manager"),
+        "can_applications": has_role(request.user, "Residence Manager", "Accommodation Officer"),
+        **get_student_data(request.user),
     })
 
+
+def get_student_data(user):
+    student = getattr(user, "student", None)
+    if student is None:
+        return {}
+    return {
+        "student": student,
+        "applications": student.applications.order_by("-created_at"),
+        "bookings": Booking.objects.filter(student=student).select_related("room").order_by("-start_date"),
+        "latest_notifications": Notification.objects.filter(user=user).order_by("-created_at")[:5],
+    }
 
 def get_cards(user):
     cards = []
