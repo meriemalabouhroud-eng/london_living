@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 from .forms import ConfirmForm, RequestFilterForm, ComplaintAnswerForm, ComplaintForm, MaintenanceRequestForm, WorkOrderForm
 from .models import Complaint, MaintenanceRequest
 from accounts.decorators import role_required
+from accounts.utils import log_action
 from dashboard.roles import has_role
 from dashboard.notifications import notify
 @login_required
@@ -58,6 +59,7 @@ def confirm_request(request, pk):
         item.feedback = form.cleaned_data["feedback"]
         item.status = "closed"
         item.save()
+        log_action(request, "repair confirmed", item)
         return redirect("request_list")
     return render(request, "maintenance/confirm.html", {"item": item, "form": form})
 @login_required
@@ -71,6 +73,7 @@ def change_status(request, pk):
         if new_status == "resolved":
             item.resolved_at = timezone.now()
         item.save()
+        log_action(request, "repair confirmed", item)
         notify(item.student, f"{item.number}: {item.get_status_display()}")
         messages.success(request, f"{item.number} updated")
     return redirect("request_list")
@@ -83,6 +86,7 @@ def work_order_create(request, pk):
         order = form.save(commit=False)
         order.request = item
         order.save()
+        log_action(request, "work order added", item)
         notify(item.student, f"{item.number}: intervention scheduled")
         if item.status in ("new", "triage"):
             item.status = "planned"
@@ -118,6 +122,7 @@ def complaint_answer(request, pk):
     form = ComplaintAnswerForm(request.POST or None, instance=complaint)
     if form.is_valid():
         form.save()
+        log_action(request, "complaint answered", complaint)
         notify(complaint.student, f"Answer to your complaint: {complaint.subject}")
         return redirect("complaint_list")
     return render(request, "maintenance/complaint_form.html",
