@@ -7,4 +7,5 @@ urlpatterns = [
     path("notifications/", views.notification_list, name="notification_list"),
     path("notifications/<int:pk>/read/", views.mark_read, name="mark_read"),
     path("analytics/", views.analytics, name="analytics"),
+    path("analytics/applications/", views.application_analytics, name="application_analytics"),
 ]

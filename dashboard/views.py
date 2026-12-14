@@ -7,10 +7,10 @@ from properties.models import Room
 from accounts.decorators import role_required
 from dashboard.roles import has_role
 from django.db.models import Count, Q
-from .forms import RoomFilterForm
+from .forms import ApplicationFilterForm, RoomFilterForm
 from datetime import timedelta
 from django.utils import timezone
-from applications.models import Application, Booking
+from applications.models import Application, ApplicationChoice, Booking
 @login_required
 def home(request):
     return render(request, "dashboard/home.html", {
@@ -133,5 +133,60 @@ def analytics(request):
             },
             "residence": occupancy_by(rooms, "residence__name"),
             "type": occupancy_by(rooms, "room_type"),
+        },
+    })
+def count_by(choices, field):
+    rows = choices.values(field).annotate(total=Count("application", distinct=True)).order_by(field)
+    return {
+        "labels": [row[field] or "Not specified" for row in rows],
+        "values": [row["total"] for row in rows],
+    }
+
+
+@role_required("Residence Manager", "Accommodation Officer")
+def application_analytics(request):
+    applications = Application.objects.all()
+    filters = ApplicationFilterForm(request.GET or None)
+    if filters.is_valid():
+        data = filters.cleaned_data
+        if data["status"]:
+            applications = applications.filter(status=data["status"])
+        if data["date_from"]:
+            applications = applications.filter(created_at__date__gte=data["date_from"])
+        if data["date_to"]:
+            applications = applications.filter(created_at__date__lte=data["date_to"])
+        wanted = {}
+        for field in ["borough", "residence", "room_type"]:
+            if data[field]:
+                wanted["choices__" + field] = data[field]
+        if wanted:
+            applications = applications.filter(choices__rank=1, **wanted)
+
+    complete = [a for a in applications.select_related("student") if not a.missing_items()]
+    confirmed_students = set(
+        Booking.objects.filter(status="confirmed").values_list("student_id", flat=True))
+    converted = sum(a.student_id in confirmed_students for a in complete)
+
+    labels = dict(Application.STATUS_CHOICES)
+    by_status = applications.values("status").annotate(total=Count("id")).order_by("status")
+    first_choices = ApplicationChoice.objects.filter(rank=1, application__in=applications)
+
+    return render(request, "dashboard/application_analytics.html", {
+        "filters": filters,
+        "received": applications.count(),
+        "accepted": applications.filter(status="accepted").count(),
+        "refused": applications.filter(status="refused").count(),
+        "waiting": applications.filter(status="waiting").count(),
+        "complete": len(complete),
+        "converted": converted,
+        "conversion_rate": rate(converted, len(complete)),
+        "chart_data": {
+            "status": {
+                "labels": [labels[row["status"]] for row in by_status],
+                "values": [row["total"] for row in by_status],
+            },
+            "borough": count_by(first_choices, "borough"),
+            "residence": count_by(first_choices, "residence__name"),
+            "type": count_by(first_choices, "room_type"),
         },
     })
