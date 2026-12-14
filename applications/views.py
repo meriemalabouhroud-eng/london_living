@@ -8,6 +8,8 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth import login
 from .forms import SignupForm, MyProfileForm, MyApplicationForm
 from accounts.utils import log_action
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
 
 @role_required("Accommodation Officer")
 def university_list(request):
@@ -286,3 +288,21 @@ def my_application_withdraw(request, pk):
         Decision.objects.create(application=application, status="withdrawn")
         application.booking_set.filter(status="pending").update(status="cancelled")
     return redirect("my_applications")
+def private_file(request, folder, filename):
+    # Uploaded documents are personal: only officers and their owner may open them
+    if not request.user.is_authenticated:
+        return redirect("login")
+    name = f"{folder}/{filename}"
+    if folder == "students":
+        record = Document.objects.filter(file=name).first()
+        owned = record and record.student.user_id == request.user.id
+    else:
+        record = Guarantor.objects.filter(document=name).first()
+        owned = record and record.students.filter(user=request.user).exists()
+    if not record:
+        raise Http404("File not found")
+    officer = request.user.is_superuser or request.user.groups.filter(name="Accommodation Officer").exists()
+    if not (officer or owned):
+        raise PermissionDenied
+    field = record.file if folder == "students" else record.document
+    return FileResponse(field.open("rb"))
