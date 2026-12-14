@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
 from accounts.decorators import role_required
+from accounts.utils import log_action
 from .models import (Room, Residence, Building, AccommodationType,
                      Pricing, RoomStatusHistory)
 from .forms import (RoomForm, ResidenceForm, BuildingForm,
@@ -16,7 +17,6 @@ STAFF = ("Residence Manager", "Accommodation Officer")
 
 # ---------- Rooms ----------
 
-@login_required
 @login_required
 def room_list(request):
     rooms = Room.objects.all()
@@ -44,6 +44,7 @@ def room_add(request):
                                              new_status=room.status,
                                              changed_by=request.user,
                                              note="Room created")
+            log_action(request, "create", room)
             return redirect('room_list')
     else:
         form = RoomForm()
@@ -63,6 +64,7 @@ def room_edit(request, pk):
                 RoomStatusHistory.objects.create(room=room, old_status=old_status,
                                                  new_status=room.status,
                                                  changed_by=request.user)
+            log_action(request, "update", room)
             return redirect('room_list')
     else:
         form = RoomForm(instance=room)
@@ -74,6 +76,7 @@ def room_edit(request, pk):
 def room_delete(request, pk):
     room = get_object_or_404(Room, id=pk)
     if request.method == 'POST':
+        log_action(request, "delete", room)   # log BEFORE deleting
         room.delete()
         return redirect('room_list')
     return render(request, 'confirm_delete.html', {'object': room,
@@ -103,7 +106,8 @@ def residence_add(request):
     if request.method == 'POST':
         form = ResidenceForm(request.POST)
         if form.is_valid():
-            form.save()
+            residence = form.save()
+            log_action(request, "create", residence)
             return redirect('residence_list')
     else:
         form = ResidenceForm()
@@ -117,7 +121,8 @@ def residence_edit(request, pk):
     if request.method == 'POST':
         form = ResidenceForm(request.POST, instance=residence)
         if form.is_valid():
-            form.save()
+            residence = form.save()
+            log_action(request, "update", residence)
             return redirect('residence_list')
     else:
         form = ResidenceForm(instance=residence)
@@ -129,6 +134,7 @@ def residence_edit(request, pk):
 def residence_delete(request, pk):
     residence = get_object_or_404(Residence, id=pk)
     if request.method == 'POST':
+        log_action(request, "delete", residence)
         residence.delete()
         return redirect('residence_list')
     return render(request, 'confirm_delete.html', {'object': residence,
@@ -151,7 +157,8 @@ def building_add(request):
     if request.method == 'POST':
         form = BuildingForm(request.POST)
         if form.is_valid():
-            form.save()
+            building = form.save()
+            log_action(request, "create", building)
             return redirect('building_list')
     else:
         form = BuildingForm()
@@ -165,7 +172,8 @@ def building_edit(request, pk):
     if request.method == 'POST':
         form = BuildingForm(request.POST, instance=building)
         if form.is_valid():
-            form.save()
+            building = form.save()
+            log_action(request, "update", building)
             return redirect('building_list')
     else:
         form = BuildingForm(instance=building)
@@ -177,6 +185,7 @@ def building_edit(request, pk):
 def building_delete(request, pk):
     building = get_object_or_404(Building, id=pk)
     if request.method == 'POST':
+        log_action(request, "delete", building)
         building.delete()
         return redirect('building_list')
     return render(request, 'confirm_delete.html', {'object': building,
@@ -199,7 +208,8 @@ def type_add(request):
     if request.method == 'POST':
         form = AccommodationTypeForm(request.POST)
         if form.is_valid():
-            form.save()
+            acc_type = form.save()
+            log_action(request, "create", acc_type)
             return redirect('type_list')
     else:
         form = AccommodationTypeForm()
@@ -213,7 +223,8 @@ def type_edit(request, pk):
     if request.method == 'POST':
         form = AccommodationTypeForm(request.POST, instance=acc_type)
         if form.is_valid():
-            form.save()
+            acc_type = form.save()
+            log_action(request, "update", acc_type)
             return redirect('type_list')
     else:
         form = AccommodationTypeForm(instance=acc_type)
@@ -225,6 +236,7 @@ def type_edit(request, pk):
 def type_delete(request, pk):
     acc_type = get_object_or_404(AccommodationType, id=pk)
     if request.method == 'POST':
+        log_action(request, "delete", acc_type)
         acc_type.delete()
         return redirect('type_list')
     return render(request, 'confirm_delete.html', {'object': acc_type,
@@ -247,7 +259,8 @@ def pricing_add(request):
     if request.method == 'POST':
         form = PricingForm(request.POST)
         if form.is_valid():
-            form.save()
+            price = form.save()
+            log_action(request, "create", price)
             return redirect('pricing_list')
     else:
         form = PricingForm()
@@ -261,7 +274,8 @@ def pricing_edit(request, pk):
     if request.method == 'POST':
         form = PricingForm(request.POST, instance=price)
         if form.is_valid():
-            form.save()
+            price = form.save()
+            log_action(request, "update", price)
             return redirect('pricing_list')
     else:
         form = PricingForm(instance=price)
@@ -273,6 +287,7 @@ def pricing_edit(request, pk):
 def pricing_delete(request, pk):
     price = get_object_or_404(Pricing, id=pk)
     if request.method == 'POST':
+        log_action(request, "delete", price)
         price.delete()
         return redirect('pricing_list')
     return render(request, 'confirm_delete.html', {'object': price,
