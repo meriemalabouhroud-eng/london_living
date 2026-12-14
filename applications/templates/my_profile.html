@@ -1,0 +1,7 @@
+<p><a href="{% url 'my_documents' %}">My documents</a> | <a href="{% url 'my_applications' %}">My applications</a></p>
+<h4>My profile ({{ student.email }})</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+</form>

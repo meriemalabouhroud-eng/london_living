@@ -23,4 +23,9 @@ urlpatterns = [
     path("applications/<int:application_id>/offer/", views.offer_add, name="offer_add"),
     path("bookings/", views.booking_list, name="booking_list"),
     path("bookings/<int:pk>/<str:status>/", views.booking_status, name="booking_status"),
+    path("signup/", views.signup, name="signup"),
+    path("my/profile/", views.my_profile, name="my_profile"),
+    path("my/documents/", views.my_documents, name="my_documents"),
+    path("my/applications/", views.my_applications, name="my_applications"),
+    path("my/applications/add/", views.my_application_add, name="my_application_add"),
 ]

@@ -1,0 +1,12 @@
+<p><a href="{% url 'my_profile' %}">My profile</a></p>
+<h4>My documents</h4>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Upload</button>
+</form>
+<ul>
+  {% for d in student.documents.all %}
+  <li><a href="{{ d.file.url }}">{{ d.get_doc_type_display }}</a></li>
+  {% empty %}<li>No document yet.</li>{% endfor %}
+</ul>

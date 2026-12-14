@@ -5,6 +5,8 @@ from .models import University, Student, Guarantor, Document, Application, Booki
 from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.contrib.auth import login
+from .forms import SignupForm, MyProfileForm, MyApplicationForm
 
 @role_required("Accommodation Officer")
 def university_list(request):
@@ -178,3 +180,46 @@ def booking_status(request, pk, status):
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
     return redirect("booking_list")
+def signup(request):
+    form = SignupForm(request.POST or None)
+    if form.is_valid():
+        login(request, form.save())
+        return redirect("my_profile")
+    return render(request, "signup.html", {"form": form})
+
+@role_required("Student")
+def my_profile(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = MyProfileForm(request.POST or None, instance=student)
+    if form.is_valid():
+        form.save()
+        return redirect("my_profile")
+    return render(request, "my_profile.html", {"form": form, "student": student})
+
+@role_required("Student")
+def my_documents(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = DocumentForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        document = form.save(commit=False)
+        document.student = student
+        document.save()
+        return redirect("my_documents")
+    return render(request, "my_documents.html", {"form": form, "student": student})
+
+@role_required("Student")
+def my_applications(request):
+    student = get_object_or_404(Student, user=request.user)
+    return render(request, "my_applications.html", {"student": student})
+
+@role_required("Student")
+def my_application_add(request):
+    student = get_object_or_404(Student, user=request.user)
+    application = Application(student=student)
+    form = MyApplicationForm(request.POST or None, instance=application)
+    formset = ChoiceFormSet(request.POST or None, instance=application)
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        form.save()
+        formset.save()
+        return redirect("my_applications")
+    return render(request, "application_form.html", {"form": form, "formset": formset})

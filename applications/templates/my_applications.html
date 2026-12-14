@@ -1,0 +1,10 @@
+<p><a href="{% url 'my_profile' %}">My profile</a></p>
+<h4>My applications</h4>
+<a href="{% url 'my_application_add' %}">New application</a>
+<ul>
+  {% for a in student.applications.all %}
+  <li>{{ a.arrival_date }} → {{ a.end_date }} : {{ a.get_status_display }}
+    {% if a.status == "refused" %}({{ a.decisions.first.comment }}){% endif %}
+  </li>
+  {% empty %}<li>No application yet.</li>{% endfor %}
+</ul>
