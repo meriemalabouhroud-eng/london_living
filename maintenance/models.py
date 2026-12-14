@@ -32,6 +32,7 @@ class MaintenanceRequest(models.Model):
         resolved_at = models.DateTimeField(null=True, blank=True)
         rating = models.PositiveSmallIntegerField(null=True, blank=True)
         feedback = models.TextField(blank=True)
+        room_status_before = models.CharField(max_length=20, blank=True, editable=False)
         TARGET_HOURS = {"low": 168, "medium": 72, "high": 24}
 
         @property

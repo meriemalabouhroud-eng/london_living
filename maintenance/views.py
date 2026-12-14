@@ -7,6 +7,7 @@ from .forms import ConfirmForm, RequestFilterForm, ComplaintAnswerForm, Complain
 from .models import Complaint, MaintenanceRequest
 from accounts.decorators import role_required
 from accounts.utils import log_action
+from .services import block_room, release_room
 from dashboard.roles import has_role
 from dashboard.notifications import notify
 @login_required
@@ -73,7 +74,9 @@ def change_status(request, pk):
         if new_status == "resolved":
             item.resolved_at = timezone.now()
         item.save()
-        log_action(request, "repair confirmed", item)
+        log_action(request, f"status: {new_status}", item)
+        if new_status in ("resolved", "closed", "rejected"):
+            release_room(item, request.user)
         notify(item.student, f"{item.number}: {item.get_status_display()}")
         messages.success(request, f"{item.number} updated")
     return redirect("request_list")
@@ -91,6 +94,8 @@ def work_order_create(request, pk):
         if item.status in ("new", "triage"):
             item.status = "planned"
             item.save()
+            if form.cleaned_data["block_room"]:
+             block_room(item, request.user)
         return redirect("work_order_create", pk=item.pk)
     return render(request, "maintenance/work_order.html", {
         "item": item, "form": form, "orders": item.work_orders.order_by("scheduled_for")})

@@ -7,6 +7,7 @@ class MaintenanceRequestForm(forms.ModelForm):
         model = MaintenanceRequest
         fields = ["room", "category", "urgency", "description", "photo"]
 class WorkOrderForm(forms.ModelForm):
+    block_room = forms.BooleanField(required=False, label="Room cannot be used during the repair")
     class Meta:
         model = WorkOrder
         fields = ["technician", "contractor", "scheduled_for", "diagnosis", "actions", "duration_minutes"]
