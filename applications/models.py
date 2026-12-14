@@ -56,6 +56,10 @@ class Booking(models.Model):
             return
         if self.room.status in ["under_maintenance", "unavailable"]:
             raise ValidationError("This room is not available.")
+        policy = GuarantorPolicy.objects.filter(accommodation_type=self.room.accommodation_type_id).first()
+        if (self.status == "confirmed" and policy and policy.requirement == "required"
+                and not self.student.guarantors.filter(status="accepted").exists()):
+            raise ValidationError("An accepted guarantor is required for this accommodation type.")
         overlapping = Booking.objects.filter(
             status="confirmed", start_date__lt=self.end_date,
             end_date__gt=self.start_date).exclude(pk=self.pk)
@@ -124,3 +128,11 @@ class Decision(models.Model):
 
     class Meta:
         ordering = ["-decided_at"]
+class GuarantorPolicy(models.Model):
+    REQUIREMENT_CHOICES = [("required", "Required"), ("optional", "Optional"),
+                           ("not_required", "Not required")]
+    accommodation_type = models.OneToOneField("properties.AccommodationType", on_delete=models.CASCADE)
+    requirement = models.CharField(max_length=20, choices=REQUIREMENT_CHOICES, default="optional")
+
+    def __str__(self):
+        return f"{self.accommodation_type} : {self.get_requirement_display()}"

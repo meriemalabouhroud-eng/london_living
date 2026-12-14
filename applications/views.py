@@ -2,7 +2,7 @@ from accounts.decorators import role_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
 from .models import University, Student, Guarantor, Document, Application, Booking
-from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm, MyGuarantorForm
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.contrib.auth import login
@@ -223,3 +223,11 @@ def my_application_add(request):
         formset.save()
         return redirect("my_applications")
     return render(request, "application_form.html", {"form": form, "formset": formset})
+@role_required("Student")
+def my_guarantor(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = MyGuarantorForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        student.guarantors.add(form.save())
+        return redirect("my_guarantor")
+    return render(request, "my_guarantor.html", {"form": form, "student": student})

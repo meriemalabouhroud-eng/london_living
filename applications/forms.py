@@ -88,3 +88,7 @@ class MyProfileForm(StudentForm):
 class MyApplicationForm(ApplicationForm):
     class Meta(ApplicationForm.Meta):
         fields = ["arrival_date", "end_date", "weekly_budget", "preferences"]
+class MyGuarantorForm(forms.ModelForm):
+    class Meta:
+        model = Guarantor
+        fields = ["name", "relationship", "address", "phone", "email", "document"]

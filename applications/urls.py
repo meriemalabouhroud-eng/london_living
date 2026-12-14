@@ -28,4 +28,5 @@ urlpatterns = [
     path("my/documents/", views.my_documents, name="my_documents"),
     path("my/applications/", views.my_applications, name="my_applications"),
     path("my/applications/add/", views.my_application_add, name="my_application_add"),
+    path("my/guarantor/", views.my_guarantor, name="my_guarantor"),
 ]

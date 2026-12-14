@@ -1,0 +1,12 @@
+<p><a href="{% url 'my_profile' %}">My profile</a></p>
+<h4>My guarantor</h4>
+<ul>
+  {% for g in student.guarantors.all %}
+  <li>{{ g.name }} : {{ g.get_status_display }}</li>
+  {% empty %}<li>No guarantor yet.</li>{% endfor %}
+</ul>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Add guarantor</button>
+</form>

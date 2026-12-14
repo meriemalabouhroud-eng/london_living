@@ -1,4 +1,4 @@
-<p><a href="{% url 'my_documents' %}">My documents</a> | <a href="{% url 'my_applications' %}">My applications</a></p>
+<p><a href="{% url 'my_documents' %}">My documents</a> | <a href="{% url 'my_applications' %}">My applications</a> | <a href="{% url 'my_guarantor' %}">My guarantor</a></p>
 <h4>My profile ({{ student.email }})</h4>
 <form method="post">
   {% csrf_token %}
