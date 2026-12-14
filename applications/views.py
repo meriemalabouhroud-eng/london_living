@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.contrib.auth import login
 from .forms import SignupForm, MyProfileForm, MyApplicationForm
+from accounts.utils import log_action
 
 @role_required("Accommodation Officer")
 def university_list(request):
@@ -48,6 +49,7 @@ def university_delete(request, pk):
     if request.method == "POST":
         try:
             university.delete()
+            log_action(request, "delete", student)
             return redirect("university_list")
         except ProtectedError:
             error = "This university has students and cannot be deleted."
@@ -77,6 +79,7 @@ def student_delete(request, pk):
     if request.method == "POST":
         try:
             student.delete()
+            log_action(request, "delete", student)
             return redirect("student_list")
         except ProtectedError:
             error = "This student has linked records and cannot be deleted."
@@ -100,6 +103,7 @@ def guarantor_form(request, pk=None):
 def guarantor_delete(request, pk):
     guarantor = get_object_or_404(Guarantor, id=pk)
     if request.method == "POST":
+        log_action(request, "delete", guarantor)
         guarantor.delete()
         return redirect("guarantor_list")
     return render(request, "guarantor_delete.html", {"guarantor": guarantor})
@@ -118,6 +122,7 @@ def document_list(request, student_id):
 def document_delete(request, pk):
     document = get_object_or_404(Document, id=pk)
     if request.method == "POST":
+        log_action(request, "delete", document)
         document.delete()
     return redirect("document_list", student_id=document.student_id)
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
@@ -150,6 +155,7 @@ def application_detail(request, pk):
         decision.save()
         application.status = decision.status
         application.save()
+        log_action(request, "update", application)
         return redirect("application_detail", pk=application.id)
     return render(request, "application_detail.html",
                   {"application": application, "form": form})
@@ -160,7 +166,8 @@ def offer_add(request, application_id):
                       start_date=application.arrival_date, end_date=application.end_date)
     form = OfferForm(request.POST or None, instance=booking)
     if form.is_valid():
-        form.save()
+        booking = form.save()
+        log_action(request, "create", booking)
         return redirect("booking_list")
     return render(request, "offer_form.html", {"form": form, "application": application})
 
@@ -177,6 +184,7 @@ def booking_status(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            log_action(request, "update", booking)
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
     return redirect("booking_list")
@@ -245,6 +253,7 @@ def my_booking_answer(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            log_action(request, "update", booking)
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
     return redirect("my_bookings")
@@ -255,6 +264,7 @@ def my_application_withdraw(request, pk):
     if request.method == "POST" and application.status not in ["refused", "withdrawn"]:
         application.status = "withdrawn"
         application.save()
+        log_action(request, "update", application)
         Decision.objects.create(application=application, status="withdrawn")
         application.booking_set.filter(status="pending").update(status="cancelled")
     return redirect("my_applications")
