@@ -110,3 +110,59 @@ class RoomStatusHistory(models.Model):
 
     def __str__(self):
         return f"{self.room} : {self.old_status} -> {self.new_status}"
+
+
+class SharedFacility(models.Model):
+    CATEGORY_CHOICES = [
+        ("laundry", "Laundry room"),
+        ("study_room", "Study room"),
+        ("lounge", "Lounge"),
+        ("internet", "Internet"),
+        ("reception", "Reception area"),
+        ("bicycle_storage", "Bicycle storage"),
+        ("other", "Other"),
+    ]
+
+    residence = models.ForeignKey(Residence, on_delete=models.CASCADE)
+    building = models.ForeignKey(Building, on_delete=models.SET_NULL,
+                                 null=True, blank=True)
+    name = models.CharField(max_length=100)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default="other")
+    is_active = models.BooleanField(default=True)
+
+    def clean(self):
+        if self.building_id and self.residence_id and self.building.residence_id != self.residence_id:
+            raise ValidationError("This building does not belong to the selected residence.")
+
+    def __str__(self):
+        return f"{self.name} ({self.residence})"
+
+class UnavailablePeriod(models.Model):
+    REASON_CHOICES = [
+        ("repair", "Repair"),
+        ("maintenance", "Maintenance"),
+        ("cleaning", "Deep cleaning"),
+        ("renovation", "Renovation"),
+        ("other", "Other"),
+    ]
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE,
+                             related_name="unavailable_periods")
+    start_date = models.DateField()
+    end_date = models.DateField()
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default="repair")
+    note = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        ordering = ["-start_date"]
+
+    def clean(self):
+        if self.start_date and self.start_date.year < 2000:
+            raise ValidationError("Please enter a valid start date (year 2000 or later).")
+        if self.end_date and self.end_date.year < 2000:
+            raise ValidationError("Please enter a valid end date (year 2000 or later).")
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError("End date must not be before the start date.")
+
+    def __str__(self):
+        return f"{self.room} unavailable {self.start_date} to {self.end_date}"
