@@ -129,9 +129,9 @@ def analytics(request):
     monthly = monthly_occupancy(list(periods), operable, year)
     return render(request, "dashboard/analytics.html", {
         "filters": filters,
+        "year": year,
         "operable": operable,
         "occupied": occupied,
-        "year": year,
         "available": rooms.filter(status="available").count(),
         "reserved": rooms.filter(status="reserved").count(),
         "occupancy_rate": rate(occupied, operable),
