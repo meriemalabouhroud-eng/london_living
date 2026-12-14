@@ -1,4 +1,5 @@
 from django.db import models
+from django.core.exceptions import ValidationError
 class University(models.Model):
     name = models.CharField(max_length=150, unique=True)
     address = models.CharField(max_length=255)
@@ -38,9 +39,27 @@ class Booking(models.Model):
     start_date = models.DateField()
     end_date = models.DateField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    application = models.ForeignKey("Application", on_delete=models.SET_NULL, null=True, blank=True)
 
     def __str__(self):
         return f"{self.student} - {self.room} ({self.start_date})"
+
+    def clean(self):
+        if not (self.start_date and self.end_date and self.room_id):
+            return
+        if self.end_date <= self.start_date:
+            raise ValidationError("End date must be after start date.")
+        if self.status == "cancelled":
+            return
+        if self.room.status in ["under_maintenance", "unavailable"]:
+            raise ValidationError("This room is not available.")
+        overlapping = Booking.objects.filter(
+            status="confirmed", start_date__lt=self.end_date,
+            end_date__gt=self.start_date).exclude(pk=self.pk)
+        if overlapping.filter(room_id=self.room_id).exists():
+            raise ValidationError("This room is already booked for these dates.")
+        if overlapping.filter(student_id=self.student_id).exists():
+            raise ValidationError("This student already has a booking for these dates.")
 class Guarantor(models.Model):
     STATUS_CHOICES = [("pending", "Pending"), ("incomplete", "More information needed"),
                       ("accepted", "Accepted"), ("rejected", "Rejected")]
@@ -55,6 +74,7 @@ class Guarantor(models.Model):
 
     def __str__(self):
         return self.name
+  
 class Document(models.Model):
     TYPE_CHOICES = [("enrolment", "Proof of enrolment"),
                     ("admission", "Admission letter"), ("other", "Other")]
@@ -93,3 +113,11 @@ class ApplicationChoice(models.Model):
     class Meta:
         ordering = ["rank"]
         unique_together = ["application", "rank"]
+class Decision(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="decisions")
+    status = models.CharField(max_length=20, choices=Application.STATUS_CHOICES)
+    comment = models.TextField(blank=True)
+    decided_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decided_at"]

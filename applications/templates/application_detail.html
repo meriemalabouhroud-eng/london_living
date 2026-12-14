@@ -12,3 +12,19 @@
 </ul>
 <a href="{% url 'application_edit' application.id %}">Edit</a> |
 <a href="{% url 'application_list' %}">Back</a>
+<h5>Decision</h5>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save decision</button>
+</form>
+
+<h5>History</h5>
+<ul>
+  {% for d in application.decisions.all %}
+  <li>{{ d.decided_at|date:"d/m/Y H:i" }} - {{ d.get_status_display }} {{ d.comment }}</li>
+  {% empty %}<li>No decision yet.</li>{% endfor %}
+</ul>
+{% if application.status == "accepted" %}
+<a href="{% url 'offer_add' application.id %}">Offer a room</a>
+{% endif %}

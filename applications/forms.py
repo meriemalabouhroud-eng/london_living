@@ -1,5 +1,5 @@
 from django import forms
-from .models import University, Student, Guarantor, Document, Application, ApplicationChoice
+from .models import University, Student, Guarantor, Document, Application, ApplicationChoice, Decision, Booking
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -36,3 +36,19 @@ class ApplicationForm(forms.ModelForm):
 ChoiceFormSet = forms.inlineformset_factory(
     Application, ApplicationChoice, fields=["rank", "room_type", "residence", "borough"],
     min_num=1, validate_min=True, extra=2, can_delete=False)
+
+class DecisionForm(forms.ModelForm):
+    class Meta:
+        model = Decision
+        fields = ["status", "comment"]
+
+    def clean(self):
+        data = super().clean()
+        if data.get("status") == "refused" and not data.get("comment"):
+            raise forms.ValidationError("Give the reason for the refusal.")
+        return data
+class OfferForm(forms.ModelForm):
+    class Meta:
+        model = Booking
+        fields = ["room", "start_date", "end_date"]
+        widgets = {f: forms.DateInput(attrs={"type": "date"}) for f in ["start_date", "end_date"]}

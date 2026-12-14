@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
-from .models import University, Student, Guarantor, Document, Application
-from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet
-
+from .models import University, Student, Guarantor, Document, Application, Booking
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm
+from django.contrib import messages
+from django.core.exceptions import ValidationError
 
 def university_list(request):
     query = request.GET.get("search", "")
@@ -36,10 +37,15 @@ def university_edit(request, pk):
 
 def university_delete(request, pk):
     university = get_object_or_404(University, id=pk)
+    error = ""
     if request.method == "POST":
-        university.delete()
-        return redirect("university_list")
-    return render(request, "university_delete.html", {"university": university})
+        try:
+            university.delete()
+            return redirect("university_list")
+        except ProtectedError:
+            error = "This university has students and cannot be deleted."
+    return render(request, "university_delete.html",
+                  {"university": university, "error": error})
 def student_list(request):
     query = request.GET.get("search", "")
     students = Student.objects.filter(
@@ -119,4 +125,37 @@ def application_form(request, pk=None):
 
 def application_detail(request, pk):
     application = get_object_or_404(Application, id=pk)
-    return render(request, "application_detail.html", {"application": application})
+    form = DecisionForm(request.POST or None)
+    if form.is_valid():
+        decision = form.save(commit=False)
+        decision.application = application
+        decision.save()
+        application.status = decision.status
+        application.save()
+        return redirect("application_detail", pk=application.id)
+    return render(request, "application_detail.html",
+                  {"application": application, "form": form})
+def offer_add(request, application_id):
+    application = get_object_or_404(Application, id=application_id, status="accepted")
+    booking = Booking(student=application.student, application=application,
+                      start_date=application.arrival_date, end_date=application.end_date)
+    form = OfferForm(request.POST or None, instance=booking)
+    if form.is_valid():
+        form.save()
+        return redirect("booking_list")
+    return render(request, "offer_form.html", {"form": form, "application": application})
+
+def booking_list(request):
+    bookings = Booking.objects.order_by("-start_date")
+    return render(request, "booking_list.html", {"bookings": bookings})
+
+def booking_status(request, pk, status):
+    booking = get_object_or_404(Booking, id=pk)
+    if request.method == "POST" and status in ["confirmed", "cancelled"]:
+        booking.status = status
+        try:
+            booking.full_clean()
+            booking.save()
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+    return redirect("booking_list")
