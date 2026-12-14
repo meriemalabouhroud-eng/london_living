@@ -1,0 +1,17 @@
+<p><a href="{% url 'my_profile' %}">My profile</a> | <a href="{% url 'my_applications' %}">My applications</a></p>
+<h4>My bookings</h4>
+{% for m in messages %}<p style="color:red">{{ m }}</p>{% endfor %}
+<ul>
+  {% for b in bookings %}
+  <li>{{ b.room }} : {{ b.start_date }} → {{ b.end_date }} : {{ b.get_status_display }}
+    {% if b.status == "pending" %}
+    <form method="post" action="{% url 'my_booking_answer' b.id 'confirmed' %}" style="display:inline">
+      {% csrf_token %}<button>Accept</button>
+    </form>
+    <form method="post" action="{% url 'my_booking_answer' b.id 'cancelled' %}" style="display:inline">
+      {% csrf_token %}<button>Refuse</button>
+    </form>
+    {% endif %}
+  </li>
+  {% empty %}<li>No booking.</li>{% endfor %}
+</ul>

@@ -1,7 +1,7 @@
 from accounts.decorators import role_required
 from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Q, ProtectedError
-from .models import University, Student, Guarantor, Document, Application, Booking
+from .models import University, Student, Guarantor, Document, Application, Booking, Decision
 from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm, MyGuarantorForm
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -231,3 +231,30 @@ def my_guarantor(request):
         student.guarantors.add(form.save())
         return redirect("my_guarantor")
     return render(request, "my_guarantor.html", {"form": form, "student": student})
+@role_required("Student")
+def my_bookings(request):
+    student = get_object_or_404(Student, user=request.user)
+    return render(request, "my_bookings.html", {"bookings": student.booking_set.all()})
+
+@role_required("Student")
+def my_booking_answer(request, pk, status):
+    # The student can only answer their own pending offer
+    booking = get_object_or_404(Booking, id=pk, student__user=request.user, status="pending")
+    if request.method == "POST" and status in ["confirmed", "cancelled"]:
+        booking.status = status
+        try:
+            booking.full_clean()
+            booking.save()
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+    return redirect("my_bookings")
+
+@role_required("Student")
+def my_application_withdraw(request, pk):
+    application = get_object_or_404(Application, id=pk, student__user=request.user)
+    if request.method == "POST" and application.status not in ["refused", "withdrawn"]:
+        application.status = "withdrawn"
+        application.save()
+        Decision.objects.create(application=application, status="withdrawn")
+        application.booking_set.filter(status="pending").update(status="cancelled")
+    return redirect("my_applications")
