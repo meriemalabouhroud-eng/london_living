@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Agreement details</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+    <h3>Agreement {{ agreement.ID_agreement }} ({{ agreement.get_status_display }})</h3>
+    <p>Student: {{ agreement.ID_booking.student }}<br>
+       Room: {{ agreement.ID_room }}<br>
+       Occupants: {% for s in agreement.occupants.all %}{{ s }}; {% empty %}none{% endfor %}</p>
+
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a class="btn btn-secondary" href="{% url 'agreement_list' %}">Back</a>
+        <a class="btn btn-primary" href="{% url 'schedule' agreement.ID_agreement %}">Payment schedule</a>
+        {% if agreement.status == "draft" %}
+        <a class="btn btn-secondary" href="{% url 'agreement_edit' agreement.ID_agreement %}">Edit</a>
+        {% endif %}
+        {% if agreement.status != "completed" and agreement.status != "cancelled" %}
+        <form method="POST" action="{% url 'agreement_next' agreement.ID_agreement %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Next status</button>
+        </form>
+        <a class="btn btn-danger" href="{% url 'agreement_cancel' agreement.ID_agreement %}">Cancel agreement</a>
+        {% endif %}
+    </div>
+
+    <h4>Versions</h4>
+    {% if agreement.status != "completed" and agreement.status != "cancelled" %}
+    <a class="btn btn-primary mb-2" href="{% url 'version_add' agreement.ID_agreement %}">Add version</a>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <tr><th>No.</th><th>Period</th><th>Rent</th><th>Deposit</th><th>Services</th><th>Rules</th><th>Change</th><th>Sent</th><th></th></tr>
+            {% for v in agreement.versions.all %}
+            <tr>
+                <td>{{ v.version_number }}</td>
+                <td>{{ v.start_date }} to {{ v.end_date }}</td>
+                <td>£{{ v.rent_amount }} {{ v.get_billing_frequency_display }}</td>
+                <td>£{{ v.deposit_amount }}</td>
+                <td>{{ v.included_services }}</td>
+                <td>{{ v.residence_rules }}</td>
+                <td>{{ v.amendment_note }}</td>
+                <td>{{ v.date_sent|default:"not sent" }}</td>
+                <td>
+                    {% if agreement.status == "draft" and not v.date_sent %}
+                    <a class="btn btn-secondary" href="{% url 'version_edit' v.ID_version %}">Edit</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="9">No version yet. Add one before changing the status.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <h4>Right to Rent checks</h4>
+    <a class="btn btn-primary mb-2" href="{% url 'righttorent_add' agreement.ID_agreement %}">Add check</a>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <tr><th>Person</th><th>Date</th><th>Method</th><th>Result</th><th>Evidence</th></tr>
+            {% for c in agreement.checks.all %}
+            <tr>
+                <td>{{ c.ID_student }}</td>
+                <td>{{ c.check_date }}</td>
+                <td>{{ c.method }}</td>
+                <td>{{ c.result }}</td>
+                <td>{% if c.evidence %}<a href="{{ c.evidence.url }}">Open</a>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5">No check recorded.</td></tr>
+            {% endfor %}
+        </table>
+    </div>
+</body>
+</html>

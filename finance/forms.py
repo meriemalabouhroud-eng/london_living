@@ -1,7 +1,7 @@
 from django import forms
 from applications.models import Booking
-from .models import Agreement, AgreementVersion, RightToRentCheck
-
+from .models import Agreement, AgreementVersion, RightToRentCheck, Payment, PaymentAllocation
+from .models import DepositTransaction
 
 class AgreementForm(forms.ModelForm):
     class Meta:
@@ -18,7 +18,7 @@ class AgreementForm(forms.ModelForm):
 class VersionForm(forms.ModelForm):
     class Meta:
         model = AgreementVersion
-        exclude = ["ID_agreement", "version_number", "date_sent"]  # filled by the views
+        exclude = ["ID_agreement", "version_number", "date_sent"]
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),
             "end_date": forms.DateInput(attrs={"type": "date"}),
@@ -38,3 +38,28 @@ class RightToRentForm(forms.ModelForm):
         model = RightToRentCheck
         exclude = ["ID_agreement"]
         widgets = {"check_date": forms.DateInput(attrs={"type": "date"})}
+
+
+class PaymentForm(forms.ModelForm):
+    class Meta:
+        model = Payment
+        fields = ["ID_student", "payment_date", "amount", "method", "reference"]
+        widgets = {"payment_date": forms.DateInput(attrs={"type": "date"})}
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount <= 0:
+            raise forms.ValidationError("The amount must be positive.")
+        return amount
+
+
+class AllocationForm(forms.ModelForm):
+    class Meta:
+        model = PaymentAllocation
+        fields = ["ID_invoice", "amount"]
+
+class DepositForm(forms.ModelForm):
+    class Meta:
+        model = DepositTransaction
+        fields = ["kind", "amount", "date", "reason", "ID_invoice"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"})}        
