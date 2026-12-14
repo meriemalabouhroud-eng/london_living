@@ -1,4 +1,14 @@
 <h4>Bookings</h4>
+<form method="get">
+  <input name="search" value="{{ request.GET.search }}" placeholder="Student name">
+  <input type="date" name="date" value="{{ request.GET.date }}">
+  <select name="status">
+    <option value="">All</option>
+    {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+<button onclick="window.print()">Print</button>
 {% for m in messages %}<p style="color:red">{{ m }}</p>{% endfor %}
 <ul>
   {% for b in bookings %}

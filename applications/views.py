@@ -127,10 +127,18 @@ def document_delete(request, pk):
     return redirect("document_list", student_id=document.student_id)
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def application_list(request):
+    q = request.GET.get("search", "")
     status = request.GET.get("status", "")
-    applications = Application.objects.order_by("-created_at")
+    borough = request.GET.get("borough", "")
+    applications = Application.objects.filter(
+        Q(student__first_name__icontains=q) | Q(student__last_name__icontains=q)
+    ).order_by("-created_at")
     if status:
         applications = applications.filter(status=status)
+    if borough:
+        applications = applications.filter(
+            Q(choices__borough__icontains=borough) | Q(choices__residence__borough__icontains=borough)
+        ).distinct()
     return render(request, "application_list.html",
                   {"applications": applications, "statuses": Application.STATUS_CHOICES})
 
@@ -173,8 +181,18 @@ def offer_add(request, application_id):
 
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def booking_list(request):
-    bookings = Booking.objects.order_by("-start_date")
-    return render(request, "booking_list.html", {"bookings": bookings})
+    q = request.GET.get("search", "")
+    status = request.GET.get("status", "")
+    date = request.GET.get("date", "")
+    bookings = Booking.objects.filter(
+        Q(student__first_name__icontains=q) | Q(student__last_name__icontains=q)
+    ).order_by("-start_date")
+    if status:
+        bookings = bookings.filter(status=status)
+    if date:
+        bookings = bookings.filter(start_date__lte=date, end_date__gte=date)
+    return render(request, "booking_list.html",
+                  {"bookings": bookings, "statuses": Booking.STATUS_CHOICES})
 
 @role_required("Accommodation Officer")
 def booking_status(request, pk, status):
