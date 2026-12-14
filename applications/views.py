@@ -60,10 +60,14 @@ def university_delete(request, pk):
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def student_list(request):
     query = request.GET.get("search", "")
+    university = request.GET.get("university", "")
     students = Student.objects.filter(
         Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query)
     ).order_by("last_name")
-    return render(request, "student_list.html", {"students": students, "query": query})
+    if university:
+        students = students.filter(university_id=university)
+    return render(request, "student_list.html", {"students": students, "query": query,
+                                                 "universities": University.objects.order_by("name")})
 
 @role_required("Accommodation Officer")
 def student_form(request, pk=None):
@@ -89,8 +93,12 @@ def student_delete(request, pk):
 @role_required("Accommodation Officer")
 def guarantor_list(request):
     query = request.GET.get("search", "")
+    status = request.GET.get("status", "")
     guarantors = Guarantor.objects.filter(name__icontains=query).order_by("name")
-    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query})
+    if status:
+        guarantors = guarantors.filter(status=status)
+    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query,
+                                                   "statuses": Guarantor.STATUS_CHOICES})
 
 @role_required("Accommodation Officer")
 def guarantor_form(request, pk=None):
