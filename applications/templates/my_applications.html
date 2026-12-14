@@ -1,0 +1,16 @@
+<p><a href="{% url 'my_profile' %}">My profile</a> | <a href="{% url 'my_bookings' %}">My bookings</a></p>
+<h4>My applications</h4>
+<a href="{% url 'my_application_add' %}">New application</a>
+<ul>
+  {% for a in student.applications.all %}
+  <li>{{ a.arrival_date }} → {{ a.end_date }} : {{ a.get_status_display }}
+    {% if a.status == "refused" %}({{ a.decisions.first.comment }}){% endif %}
+    {% if a.missing_items %}<br>Missing: {{ a.missing_items|join:", " }}{% endif %}
+    {% if a.status != "refused" and a.status != "withdrawn" %}
+    <form method="post" action="{% url 'my_application_withdraw' a.id %}" style="display:inline">
+      {% csrf_token %}<button>Withdraw</button>
+    </form>
+    {% endif %}
+  </li>
+  {% empty %}<li>No application yet.</li>{% endfor %}
+</ul>

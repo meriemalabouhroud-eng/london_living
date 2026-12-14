@@ -1,5 +1,7 @@
 from django import forms
 from .models import University, Student, Guarantor, Document, Application, ApplicationChoice, Decision, Booking
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User, Group
 
 class UniversityForm(forms.ModelForm):
     class Meta:
@@ -9,7 +11,7 @@ class UniversityForm(forms.ModelForm):
 class StudentForm(forms.ModelForm):
     class Meta:
         model = Student
-        fields = "__all__"
+        exclude = ["user"]
         widgets = {f: forms.DateInput(attrs={"type": "date"})
                    for f in ["date_of_birth", "study_start_date", "arrival_date"]}
 class GuarantorForm(forms.ModelForm):
@@ -52,3 +54,41 @@ class OfferForm(forms.ModelForm):
         model = Booking
         fields = ["room", "start_date", "end_date"]
         widgets = {f: forms.DateInput(attrs={"type": "date"}) for f in ["start_date", "end_date"]}
+class SignupForm(UserCreationForm):
+    first_name = forms.CharField(max_length=50)
+    last_name = forms.CharField(max_length=50)
+    email = forms.EmailField()
+    date_of_birth = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email"]
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].lower()
+        if (User.objects.filter(username__iexact=email).exists()
+                or Student.objects.filter(email__iexact=email).exists()):
+            raise forms.ValidationError("This email is already registered. Please contact reception.")
+        return email
+
+    def save(self):
+        data = self.cleaned_data
+        user = super().save(commit=False)
+        user.username = data["email"]
+        user.save()
+        user.groups.add(Group.objects.get_or_create(name="Student")[0])
+        Student.objects.create(user=user, first_name=data["first_name"], last_name=data["last_name"],
+                               email=data["email"], date_of_birth=data["date_of_birth"])
+        return user
+
+class MyProfileForm(StudentForm):
+    class Meta(StudentForm.Meta):
+        exclude = ["user", "email"]
+
+class MyApplicationForm(ApplicationForm):
+    class Meta(ApplicationForm.Meta):
+        fields = ["arrival_date", "end_date", "weekly_budget", "preferences"]
+class MyGuarantorForm(forms.ModelForm):
+    class Meta:
+        model = Guarantor
+        fields = ["name", "relationship", "address", "phone", "email", "document"]
