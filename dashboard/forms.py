@@ -13,7 +13,7 @@ class RoomFilterForm(forms.Form):
     borough = forms.ChoiceField(required=False)
     room_type = forms.ChoiceField(required=False)
     status = forms.ChoiceField(required=False)
-
+    year = forms.IntegerField(required=False, min_value=2000, max_value=2100)
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["borough"].choices = choices_from(Residence.objects, "borough")

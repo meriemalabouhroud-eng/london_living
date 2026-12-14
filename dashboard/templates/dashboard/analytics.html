@@ -14,6 +14,8 @@
 <h3>Occupancy rate: {{ occupancy_rate }}%</h3>
 
 <div style="max-width:600px">
+  <h4>Monthly occupancy rate {{ year }} (%)</h4>
+  <canvas id="monthlyChart"></canvas>
   <h4>Rooms by status</h4>
   <canvas id="statusChart"></canvas>
   <h4>Occupancy rate by residence (%)</h4>
@@ -36,7 +38,7 @@
       }
     });
   }
-
+  drawChart("monthlyChart", "line", data.monthly, "Rate %");
   drawChart("statusChart", "pie", data.status, "Rooms");
   drawChart("residenceChart", "bar", data.residence, "Rate %");
   drawChart("typeChart", "bar", data.type, "Rate %");

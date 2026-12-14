@@ -27,6 +27,7 @@ class MaintenanceRequest(models.Model):
         urgency = models.CharField(max_length=10, choices=Urgency.choices, default=Urgency.MEDIUM)
         status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
         description = models.TextField()
+        photo = models.ImageField(upload_to="maintenance/", blank=True)
         created_at = models.DateTimeField(auto_now_add=True)
         resolved_at = models.DateTimeField(null=True, blank=True)
         rating = models.PositiveSmallIntegerField(null=True, blank=True)

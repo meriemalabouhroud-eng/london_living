@@ -10,7 +10,7 @@ from dashboard.roles import has_role
 from dashboard.notifications import notify
 @login_required
 def request_create(request):
-    form = MaintenanceRequestForm(request.POST or None)
+    form = MaintenanceRequestForm(request.POST or None, request.FILES or None)
     if form.is_valid():
         item = form.save(commit=False)
         item.student = request.user
@@ -32,6 +32,7 @@ def request_list(request):
             "category": "category",
             "residence": "room__residence",
             "technician": "work_orders__technician",
+            "room": "room",
             "date_from": "created_at__date__gte",
             "date_to": "created_at__date__lte",
         }

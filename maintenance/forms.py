@@ -1,11 +1,11 @@
 from django import forms
 from .models import Complaint, MaintenanceRequest, WorkOrder
 from django.contrib.auth.models import User
-from properties.models import Residence
+from properties.models import Residence, Room
 class MaintenanceRequestForm(forms.ModelForm):
     class Meta:
         model = MaintenanceRequest
-        fields = ["room", "category", "urgency", "description"]
+        fields = ["room", "category", "urgency", "description", "photo"]
 class WorkOrderForm(forms.ModelForm):
     class Meta:
         model = WorkOrder
@@ -37,8 +37,10 @@ class RequestFilterForm(forms.Form):
     category = forms.ChoiceField(required=False, choices=[("", "All")] + MaintenanceRequest.Category.choices)
     residence = forms.ModelChoiceField(required=False, queryset=Residence.objects.all())
     technician = forms.ModelChoiceField(required=False, queryset=User.objects.filter(groups__name="Maintenance"))
+    room = forms.ModelChoiceField(required=False, queryset=Room.objects.all())
     date_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    fields = ["room", "category", "urgency", "description", "photo"]
 
 
 class ConfirmForm(forms.Form):

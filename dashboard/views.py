@@ -11,6 +11,7 @@ from .forms import ApplicationFilterForm, RoomFilterForm
 from datetime import timedelta
 from django.utils import timezone
 from applications.models import Application, ApplicationChoice, Booking
+from .stats import monthly_occupancy
 @login_required
 def home(request):
     return render(request, "dashboard/home.html", {
@@ -118,11 +119,19 @@ def analytics(request):
     operable = rooms.exclude(status__in=["under_maintenance", "unavailable"]).count()
     occupied = rooms.filter(status="occupied").count()
     by_status = rooms.values("status").annotate(total=Count("id")).order_by("status")
-
+    year = timezone.localdate().year
+    if filters.is_valid() and filters.cleaned_data["year"]:
+        year = filters.cleaned_data["year"]
+    operable_rooms = rooms.exclude(status__in=["under_maintenance", "unavailable"])
+    periods = Booking.objects.filter(
+        status="confirmed", room__in=operable_rooms,
+    ).values_list("room_id", "start_date", "end_date")
+    monthly = monthly_occupancy(list(periods), operable, year)
     return render(request, "dashboard/analytics.html", {
         "filters": filters,
         "operable": operable,
         "occupied": occupied,
+        "year": year,
         "available": rooms.filter(status="available").count(),
         "reserved": rooms.filter(status="reserved").count(),
         "occupancy_rate": rate(occupied, operable),
@@ -133,6 +142,11 @@ def analytics(request):
             },
             "residence": occupancy_by(rooms, "residence__name"),
             "type": occupancy_by(rooms, "room_type"),
+            "monthly": {
+               "labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+                "values": monthly,
+            },
         },
     })
 def count_by(choices, field):

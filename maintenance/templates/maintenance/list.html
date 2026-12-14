@@ -17,7 +17,9 @@
   <tr><th>Number</th><th>Room</th><th>Category</th><th>Urgency</th><th>Status</th><th>Late?</th><th>Action</th></tr>
   {% for r in items %}
     <tr>
-      <td>{{ r.number }}</td>
+      <td>{{ r.number }} 
+        {% if r.photo %}<br><a href="{{ r.photo.url }}">photo</a>{% endif %}
+      </td>
       <td>{{ r.room }}</td>
       <td>{{ r.get_category_display }}</td>
       <td>{{ r.get_urgency_display }}</td>
