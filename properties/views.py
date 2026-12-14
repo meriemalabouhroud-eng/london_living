@@ -37,7 +37,7 @@ def room_list(request):
 @role_required(*MANAGERS)
 def room_add(request):
     if request.method == 'POST':
-        form = RoomForm(request.POST)
+        form = RoomForm(request.POST, request.FILES)
         if form.is_valid():
             room = form.save()
             RoomStatusHistory.objects.create(room=room, old_status="",
@@ -57,7 +57,7 @@ def room_edit(request, pk):
     room = get_object_or_404(Room, id=pk)
     old_status = room.status      # read BEFORE the form modifies the object
     if request.method == 'POST':
-        form = RoomForm(request.POST, instance=room)
+        form = RoomForm(request.POST, request.FILES, instance=room)
         if form.is_valid():
             room = form.save()
             if room.status != old_status:

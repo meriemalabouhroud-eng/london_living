@@ -87,6 +87,18 @@ class Room(models.Model):
     room_type = models.CharField(max_length=30)
     weekly_rate = models.DecimalField(max_digits=8, decimal_places=2)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="available")
+    furnished = models.BooleanField(default=True)
+    accessible = models.BooleanField(default=False)
+    description = models.TextField(blank=True, default="")
+    photo = models.ImageField(upload_to="rooms/", null=True, blank=True)
+
+    def clean(self):
+        # the building must belong to the chosen residence
+        if self.building_id and self.residence_id and self.building.residence_id != self.residence_id:
+            raise ValidationError("This building does not belong to the selected residence.")
+
+    def __str__(self):
+        return self.code
 
     def clean(self):
         # the building must belong to the chosen residence
@@ -198,3 +210,4 @@ class Inspection(models.Model):
 
     def __str__(self):
         return f"{self.get_inspection_type_display()} {self.room} ({self.date})"
+
