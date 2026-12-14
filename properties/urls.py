@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 from . import views_facilities
 from . import views_unavailable
+from . import views_inspections
 
 urlpatterns = [
     path('rooms/', views.room_list, name='room_list'),
@@ -36,8 +37,12 @@ urlpatterns = [
     path('facilities/delete/<int:pk>/', views_facilities.facility_delete, name='facility_delete'),
 
     path('estimate/', views.cost_estimate, name='cost_estimate'),
-        path('unavailable/', views_unavailable.unavailable_list, name='unavailable_list'),
+    path('unavailable/', views_unavailable.unavailable_list, name='unavailable_list'),
     path('unavailable/add/', views_unavailable.unavailable_add, name='unavailable_add'),
     path('unavailable/edit/<int:pk>/', views_unavailable.unavailable_edit, name='unavailable_edit'),
     path('unavailable/delete/<int:pk>/', views_unavailable.unavailable_delete, name='unavailable_delete'),
+    path('inspections/', views_inspections.inspection_list, name='inspection_list'),
+    path('inspections/add/', views_inspections.inspection_add, name='inspection_add'),
+    path('inspections/edit/<int:pk>/', views_inspections.inspection_edit, name='inspection_edit'),
+    path('inspections/delete/<int:pk>/', views_inspections.inspection_delete, name='inspection_delete'),
 ]

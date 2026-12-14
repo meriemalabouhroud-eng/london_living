@@ -166,3 +166,35 @@ class UnavailablePeriod(models.Model):
 
     def __str__(self):
         return f"{self.room} unavailable {self.start_date} to {self.end_date}"
+
+class Inspection(models.Model):
+    TYPE_CHOICES = [
+        ("check_in", "Check-in"),
+        ("check_out", "Check-out"),
+    ]
+    CONDITION_CHOICES = [
+        ("good", "Good"),
+        ("fair", "Fair"),
+        ("poor", "Poor"),
+    ]
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE,
+                             related_name="inspections")
+    inspection_type = models.CharField(max_length=10, choices=TYPE_CHOICES)
+    date = models.DateField()
+    inspector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
+                                  null=True, blank=True)
+    keys_handed = models.BooleanField(default=False)   # key / access card given (check-in) or returned (check-out)
+    condition = models.CharField(max_length=10, choices=CONDITION_CHOICES, default="good")
+    damage_description = models.TextField(blank=True, default="")
+    notes = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        ordering = ["-date"]
+
+    def clean(self):
+        if self.date and self.date.year < 2000:
+            raise ValidationError("Please enter a valid date (year 2000 or later).")
+
+    def __str__(self):
+        return f"{self.get_inspection_type_display()} {self.room} ({self.date})"
