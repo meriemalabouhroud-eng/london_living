@@ -2,6 +2,7 @@ from django.db import models
 from django.conf import settings
 from datetime import timedelta
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 class MaintenanceRequest(models.Model):
         class Category(models.TextChoices):
          PLUMBING = "plumbing", "Plumbing"
@@ -22,7 +23,8 @@ class MaintenanceRequest(models.Model):
          CLOSED = "closed", "Closed"
          REJECTED = "rejected", "Rejected" 
         student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT) 
-        room = models.ForeignKey("properties.Room", on_delete=models.PROTECT)
+        room = models.ForeignKey("properties.Room", on_delete=models.PROTECT, null=True, blank=True)
+        facility = models.ForeignKey("properties.SharedFacility", on_delete=models.PROTECT, null=True, blank=True)
         category = models.CharField(max_length=20, choices=Category.choices)
         urgency = models.CharField(max_length=10, choices=Urgency.choices, default=Urgency.MEDIUM)
         status = models.CharField(max_length=20, choices=Status.choices, default=Status.NEW)
@@ -35,6 +37,13 @@ class MaintenanceRequest(models.Model):
         room_status_before = models.CharField(max_length=20, blank=True, editable=False)
         TARGET_HOURS = {"low": 168, "medium": 72, "high": 24}
 
+        def clean(self):
+            if bool(self.room) == bool(self.facility):
+                raise ValidationError("Choose a room or a common space (only one).")
+
+        @property
+        def location(self):
+            return self.room or self.facility
         @property
         def number(self):
          return f"MR-{self.pk:05d}"

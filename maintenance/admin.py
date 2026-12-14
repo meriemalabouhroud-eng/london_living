@@ -3,6 +3,6 @@ from .models import MaintenanceRequest
 
 @admin.register(MaintenanceRequest)
 class MaintenanceRequestAdmin(admin.ModelAdmin):
-    list_display = ["number", "room", "category", "urgency", "status", "is_overdue"]
+    list_display = ["number", "location", "category", "urgency", "status", "is_overdue"]
     list_filter = ["status", "urgency", "category"]
 

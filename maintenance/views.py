@@ -10,6 +10,7 @@ from accounts.utils import log_action
 from .services import block_room, release_room
 from dashboard.roles import has_role
 from dashboard.notifications import notify
+from django.db.models import Q
 @login_required
 def request_create(request):
     form = MaintenanceRequestForm(request.POST or None, request.FILES or None)
@@ -22,7 +23,7 @@ def request_create(request):
     return render(request, "maintenance/form.html", {"form": form})
 @login_required
 def request_list(request):
-    items = MaintenanceRequest.objects.select_related("room").order_by("-created_at")
+    items = MaintenanceRequest.objects.select_related("room", "facility").order_by("-created_at")
     if request.user.groups.filter(name="Student").exists():
         items = items.filter(student=request.user)
 
@@ -32,7 +33,6 @@ def request_list(request):
             "status": "status",
             "urgency": "urgency",
             "category": "category",
-            "residence": "room__residence",
             "technician": "work_orders__technician",
             "room": "room",
             "date_from": "created_at__date__gte",
@@ -42,7 +42,9 @@ def request_list(request):
             value = filters.cleaned_data[field]
             if value:
                 items = items.filter(**{lookup: value})
-
+        residence = filters.cleaned_data["residence"]
+        if residence:
+            items = items.filter(Q(room__residence=residence) | Q(facility__residence=residence))
     return render(request, "maintenance/list.html", {
         "items": items.distinct(),
         "filters": filters,

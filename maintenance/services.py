@@ -3,7 +3,7 @@ from properties.services import change_room_status
 
 def block_room(item, user):
     """Put the room under maintenance while this request is being repaired."""
-    if item.room_status_before:
+    if item.room is None or item.room_status_before:
         return
     other = item.room.maintenancerequest_set.exclude(room_status_before="").first()
     item.room_status_before = other.room_status_before if other else item.room.status

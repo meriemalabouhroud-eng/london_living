@@ -5,7 +5,8 @@ from properties.models import Residence, Room
 class MaintenanceRequestForm(forms.ModelForm):
     class Meta:
         model = MaintenanceRequest
-        fields = ["room", "category", "urgency", "description", "photo"]
+        fields = ["room", "facility", "category", "urgency", "description", "photo"]
+        labels = {"facility": "Or common space"}
 class WorkOrderForm(forms.ModelForm):
     block_room = forms.BooleanField(required=False, label="Room cannot be used during the repair")
     class Meta:
