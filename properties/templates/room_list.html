@@ -30,21 +30,24 @@
         <div class="col"><button class="btn btn-primary" type="submit">Search</button></div>
     </form>
 
-    <table class="table table-striped table-hover">
+    <table class="table table-striped table-hover align-middle">
         <thead>
             <tr>
-                <th>Code</th><th>Residence</th><th>Type</th><th>Building</th><th>Floor</th>
-                <th>Weekly rate (£)</th><th>Status</th><th></th><th></th><th></th>
+                <th>Photo</th><th>Code</th><th>Residence</th><th>Type</th><th>Building</th>
+                <th>Floor</th><th>Accessible</th><th>Weekly rate (£)</th><th>Status</th>
+                <th></th><th></th><th></th>
             </tr>
         </thead>
         <tbody>
         {% for room in rooms %}
             <tr>
+                <td>{% if room.photo %}<img src="{{ room.photo.url }}" width="60">{% endif %}</td>
                 <td>{{ room.code }}</td>
                 <td>{{ room.residence.name }}</td>
                 <td>{{ room.room_type }}</td>
                 <td>{{ room.building.name }}</td>
                 <td>{{ room.floor }}</td>
+                <td>{{ room.accessible }}</td>
                 <td>{{ room.weekly_rate }}</td>
                 <td>{{ room.status }}</td>
                 <td><a class="btn btn-outline-secondary" href="{% url 'room_history' room.id %}">History</a></td>

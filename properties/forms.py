@@ -1,5 +1,6 @@
 from django import forms
-from .models import Room, Residence, Building, AccommodationType, Pricing
+from .models import (Room, Residence, Building, AccommodationType,
+                     Pricing, SharedFacility, UnavailablePeriod, Inspection)
 
 
 class RoomForm(forms.ModelForm):
@@ -33,4 +34,29 @@ class PricingForm(forms.ModelForm):
         widgets = {
             'start_date': forms.DateInput(attrs={'type': 'date'}),
             'end_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+class SharedFacilityForm(forms.ModelForm):
+    class Meta:
+        model = SharedFacility
+        fields = "__all__"
+
+
+class UnavailablePeriodForm(forms.ModelForm):
+    class Meta:
+        model = UnavailablePeriod
+        fields = "__all__"
+        widgets = {
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'end_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+class InspectionForm(forms.ModelForm):
+    class Meta:
+        model = Inspection
+        exclude = ["inspector"]
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
         }

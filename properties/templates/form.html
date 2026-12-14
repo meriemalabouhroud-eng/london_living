@@ -8,7 +8,7 @@
 <body>
 <div class="container mt-4">
     <h4>{{ title }}</h4>
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
         {% csrf_token %}
         {{ form.as_p }}
         <a class="btn btn-secondary" href="{% url cancel_url %}">Cancel</a>
