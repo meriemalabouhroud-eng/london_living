@@ -1,0 +1,6 @@
+<h4>Offer a room to {{ application.student }}</h4>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Send offer</button>
+</form>

@@ -1,0 +1,260 @@
+from accounts.decorators import role_required
+from django.shortcuts import render, redirect, get_object_or_404
+from django.db.models import Q, ProtectedError
+from .models import University, Student, Guarantor, Document, Application, Booking, Decision
+from .forms import UniversityForm, StudentForm, GuarantorForm, DocumentForm, ApplicationForm, ChoiceFormSet, DecisionForm, OfferForm, MyGuarantorForm
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.contrib.auth import login
+from .forms import SignupForm, MyProfileForm, MyApplicationForm
+
+@role_required("Accommodation Officer")
+def university_list(request):
+    query = request.GET.get("search", "")
+    universities = University.objects.filter(name__icontains=query).order_by("name")
+    return render(request, "university_list.html",
+                  {"universities": universities, "query": query})
+
+
+@role_required("Accommodation Officer")
+def university_add(request):
+    if request.method == "POST":
+        form = UniversityForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("university_list")
+    else:
+        form = UniversityForm()
+    return render(request, "university_form.html", {"form": form})
+
+
+@role_required("Accommodation Officer")
+def university_edit(request, pk):
+    university = get_object_or_404(University, id=pk)
+    if request.method == "POST":
+        form = UniversityForm(request.POST, instance=university)
+        if form.is_valid():
+            form.save()
+            return redirect("university_list")
+    else:
+        form = UniversityForm(instance=university)
+    return render(request, "university_form.html", {"form": form})
+
+
+@role_required("Accommodation Officer")
+def university_delete(request, pk):
+    university = get_object_or_404(University, id=pk)
+    error = ""
+    if request.method == "POST":
+        try:
+            university.delete()
+            return redirect("university_list")
+        except ProtectedError:
+            error = "This university has students and cannot be deleted."
+    return render(request, "university_delete.html",
+                  {"university": university, "error": error})
+@role_required("Accommodation Officer", "Reception", "Residence Manager")
+def student_list(request):
+    query = request.GET.get("search", "")
+    students = Student.objects.filter(
+        Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query)
+    ).order_by("last_name")
+    return render(request, "student_list.html", {"students": students, "query": query})
+
+@role_required("Accommodation Officer")
+def student_form(request, pk=None):
+    student = get_object_or_404(Student, id=pk) if pk else None
+    form = StudentForm(request.POST or None, instance=student)
+    if form.is_valid():
+        form.save()
+        return redirect("student_list")
+    return render(request, "student_form.html", {"form": form})
+
+@role_required("Accommodation Officer")
+def student_delete(request, pk):
+    student = get_object_or_404(Student, id=pk)
+    error = ""
+    if request.method == "POST":
+        try:
+            student.delete()
+            return redirect("student_list")
+        except ProtectedError:
+            error = "This student has linked records and cannot be deleted."
+    return render(request, "student_delete.html", {"student": student, "error": error})
+@role_required("Accommodation Officer")
+def guarantor_list(request):
+    query = request.GET.get("search", "")
+    guarantors = Guarantor.objects.filter(name__icontains=query).order_by("name")
+    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query})
+
+@role_required("Accommodation Officer")
+def guarantor_form(request, pk=None):
+    guarantor = get_object_or_404(Guarantor, id=pk) if pk else None
+    form = GuarantorForm(request.POST or None, request.FILES or None, instance=guarantor)
+    if form.is_valid():
+        form.save()
+        return redirect("guarantor_list")
+    return render(request, "guarantor_form.html", {"form": form})
+
+@role_required("Accommodation Officer")
+def guarantor_delete(request, pk):
+    guarantor = get_object_or_404(Guarantor, id=pk)
+    if request.method == "POST":
+        guarantor.delete()
+        return redirect("guarantor_list")
+    return render(request, "guarantor_delete.html", {"guarantor": guarantor})
+@role_required("Accommodation Officer")
+def document_list(request, student_id):
+    student = get_object_or_404(Student, id=student_id)
+    form = DocumentForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        document = form.save(commit=False)
+        document.student = student
+        document.save()
+        return redirect("document_list", student_id=student.id)
+    return render(request, "document_list.html", {"student": student, "form": form})
+
+@role_required("Accommodation Officer")
+def document_delete(request, pk):
+    document = get_object_or_404(Document, id=pk)
+    if request.method == "POST":
+        document.delete()
+    return redirect("document_list", student_id=document.student_id)
+@role_required("Accommodation Officer", "Reception", "Residence Manager")
+def application_list(request):
+    status = request.GET.get("status", "")
+    applications = Application.objects.order_by("-created_at")
+    if status:
+        applications = applications.filter(status=status)
+    return render(request, "application_list.html",
+                  {"applications": applications, "statuses": Application.STATUS_CHOICES})
+
+@role_required("Accommodation Officer")
+def application_form(request, pk=None):
+    application = get_object_or_404(Application, id=pk) if pk else Application()
+    form = ApplicationForm(request.POST or None, instance=application)
+    formset = ChoiceFormSet(request.POST or None, instance=application)
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        form.save()
+        formset.save()
+        return redirect("application_detail", pk=application.id)
+    return render(request, "application_form.html", {"form": form, "formset": formset})
+
+@role_required("Accommodation Officer")
+def application_detail(request, pk):
+    application = get_object_or_404(Application, id=pk)
+    form = DecisionForm(request.POST or None)
+    if form.is_valid():
+        decision = form.save(commit=False)
+        decision.application = application
+        decision.save()
+        application.status = decision.status
+        application.save()
+        return redirect("application_detail", pk=application.id)
+    return render(request, "application_detail.html",
+                  {"application": application, "form": form})
+@role_required("Accommodation Officer")
+def offer_add(request, application_id):
+    application = get_object_or_404(Application, id=application_id, status="accepted")
+    booking = Booking(student=application.student, application=application,
+                      start_date=application.arrival_date, end_date=application.end_date)
+    form = OfferForm(request.POST or None, instance=booking)
+    if form.is_valid():
+        form.save()
+        return redirect("booking_list")
+    return render(request, "offer_form.html", {"form": form, "application": application})
+
+@role_required("Accommodation Officer", "Reception", "Residence Manager")
+def booking_list(request):
+    bookings = Booking.objects.order_by("-start_date")
+    return render(request, "booking_list.html", {"bookings": bookings})
+
+@role_required("Accommodation Officer")
+def booking_status(request, pk, status):
+    booking = get_object_or_404(Booking, id=pk)
+    if request.method == "POST" and status in ["confirmed", "cancelled"]:
+        booking.status = status
+        try:
+            booking.full_clean()
+            booking.save()
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+    return redirect("booking_list")
+def signup(request):
+    form = SignupForm(request.POST or None)
+    if form.is_valid():
+        login(request, form.save())
+        return redirect("my_profile")
+    return render(request, "signup.html", {"form": form})
+
+@role_required("Student")
+def my_profile(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = MyProfileForm(request.POST or None, instance=student)
+    if form.is_valid():
+        form.save()
+        return redirect("my_profile")
+    return render(request, "my_profile.html", {"form": form, "student": student})
+
+@role_required("Student")
+def my_documents(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = DocumentForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        document = form.save(commit=False)
+        document.student = student
+        document.save()
+        return redirect("my_documents")
+    return render(request, "my_documents.html", {"form": form, "student": student})
+
+@role_required("Student")
+def my_applications(request):
+    student = get_object_or_404(Student, user=request.user)
+    return render(request, "my_applications.html", {"student": student})
+
+@role_required("Student")
+def my_application_add(request):
+    student = get_object_or_404(Student, user=request.user)
+    application = Application(student=student)
+    form = MyApplicationForm(request.POST or None, instance=application)
+    formset = ChoiceFormSet(request.POST or None, instance=application)
+    if request.method == "POST" and form.is_valid() and formset.is_valid():
+        form.save()
+        formset.save()
+        return redirect("my_applications")
+    return render(request, "application_form.html", {"form": form, "formset": formset})
+@role_required("Student")
+def my_guarantor(request):
+    student = get_object_or_404(Student, user=request.user)
+    form = MyGuarantorForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        student.guarantors.add(form.save())
+        return redirect("my_guarantor")
+    return render(request, "my_guarantor.html", {"form": form, "student": student})
+@role_required("Student")
+def my_bookings(request):
+    student = get_object_or_404(Student, user=request.user)
+    return render(request, "my_bookings.html", {"bookings": student.booking_set.all()})
+
+@role_required("Student")
+def my_booking_answer(request, pk, status):
+    # The student can only answer their own pending offer
+    booking = get_object_or_404(Booking, id=pk, student__user=request.user, status="pending")
+    if request.method == "POST" and status in ["confirmed", "cancelled"]:
+        booking.status = status
+        try:
+            booking.full_clean()
+            booking.save()
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+    return redirect("my_bookings")
+
+@role_required("Student")
+def my_application_withdraw(request, pk):
+    application = get_object_or_404(Application, id=pk, student__user=request.user)
+    if request.method == "POST" and application.status not in ["refused", "withdrawn"]:
+        application.status = "withdrawn"
+        application.save()
+        Decision.objects.create(application=application, status="withdrawn")
+        application.booking_set.filter(status="pending").update(status="cancelled")
+    return redirect("my_applications")
