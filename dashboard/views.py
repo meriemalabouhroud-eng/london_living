@@ -4,7 +4,8 @@ from django.views.decorators.http import require_POST
 from .models import Favourite, Notification
 from maintenance.models import MaintenanceRequest
 from properties.models import Room
-from .roles import has_role, role_required
+from accounts.decorators import role_required
+from dashboard.roles import has_role
 from django.db.models import Count, Q
 from .forms import RoomFilterForm
 from datetime import timedelta

@@ -5,7 +5,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .forms import ConfirmForm, RequestFilterForm, ComplaintAnswerForm, ComplaintForm, MaintenanceRequestForm, WorkOrderForm
 from .models import Complaint, MaintenanceRequest
-from dashboard.roles import has_role, role_required
+from accounts.decorators import role_required
+from dashboard.roles import has_role
 from dashboard.notifications import notify
 @login_required
 def request_create(request):
