@@ -1,4 +1,5 @@
 <p>Delete {{ university.name }}?</p>
+<p style="color:red">{{ error }}</p>
 <form method="post">
   {% csrf_token %}
   <button type="submit">Yes, delete</button>

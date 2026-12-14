@@ -37,10 +37,15 @@ def university_edit(request, pk):
 
 def university_delete(request, pk):
     university = get_object_or_404(University, id=pk)
+    error = ""
     if request.method == "POST":
-        university.delete()
-        return redirect("university_list")
-    return render(request, "university_delete.html", {"university": university})
+        try:
+            university.delete()
+            return redirect("university_list")
+        except ProtectedError:
+            error = "This university has students and cannot be deleted."
+    return render(request, "university_delete.html",
+                  {"university": university, "error": error})
 def student_list(request):
     query = request.GET.get("search", "")
     students = Student.objects.filter(
