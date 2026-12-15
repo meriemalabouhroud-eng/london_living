@@ -1,6 +1,7 @@
 import calendar
 from datetime import date, timedelta
-from django.contrib.auth.decorators import login_required
+from accounts.decorators import role_required
+from accounts.utils import log_action
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from applications.models import Student
@@ -9,11 +10,16 @@ from .models import (Agreement, AgreementVersion, Invoice, PaymentDue,
                      Payment, PaymentAllocation, Receipt)
 from .forms import DepositForm
 from .models import SecurityDeposit, DepositTransaction
+AGREEMENT_ROLES = ("Accommodation Officer", "Residence Manager")
+FINANCE_ROLES = ("Finance Officer", "Residence Manager")
+VIEW_ROLES = ("Accommodation Officer", "Residence Manager", "Finance Officer")
+
 NEXT_STATUS = {"draft": "sent", "sent": "accepted", "accepted": "active", "active": "completed"}
 
 
 # ---------- Agreements ----------
 
+@role_required(*VIEW_ROLES)
 def agreement_list(request):
     agreements = Agreement.objects.all()
     query = request.GET.get("search")
@@ -22,6 +28,7 @@ def agreement_list(request):
     return render(request, "agreement_list.html", {"agreements": agreements})
 
 
+@role_required(*AGREEMENT_ROLES)
 def agreement_add(request):
     if request.method == "POST":
         form = AgreementForm(request.POST)
@@ -30,38 +37,45 @@ def agreement_add(request):
             agreement.ID_room = agreement.ID_booking.room
             agreement.save()
             form.save_m2m()
+            log_action(request, "create", agreement)
             return redirect("agreement_detail", pk=agreement.ID_agreement)
     else:
         form = AgreementForm()
     return render(request, "agreement_form.html", {"form": form})
 
 
+@role_required(*VIEW_ROLES)
 def agreement_detail(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     return render(request, "agreement_detail.html", {"agreement": agreement})
 
 
+@role_required(*AGREEMENT_ROLES)
 def agreement_next(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     version = agreement.versions.order_by("version_number").last()
     if request.method == "POST" and version and agreement.status in NEXT_STATUS:
         agreement.status = NEXT_STATUS[agreement.status]
         agreement.save()
+        log_action(request, "update", agreement)
         if agreement.status == "sent":
             version.date_sent = timezone.localdate()
             version.save()
     return redirect("agreement_detail", pk=pk)
 
 
+@role_required(*AGREEMENT_ROLES)
 def agreement_cancel(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     if request.method == "POST" and agreement.status != "completed":
         agreement.status = "cancelled"
         agreement.save()
+        log_action(request, "update", agreement)
         return redirect("agreement_list")
     return render(request, "agreement_cancel.html", {"agreement": agreement})
 
 
+@role_required(*AGREEMENT_ROLES)
 def agreement_edit(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     if agreement.status != "draft":
@@ -79,6 +93,7 @@ def agreement_edit(request, pk):
     return render(request, "agreement_form.html", {"form": form})
 
 
+@role_required(*AGREEMENT_ROLES)
 def version_add(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     if agreement.status in ["completed", "cancelled"]:
@@ -96,12 +111,14 @@ def version_add(request, pk):
                 agreement.status = "draft"
                 agreement.save()
             version.save()
+            log_action(request, "create", version)
             return redirect("agreement_detail", pk=pk)
     else:
         form = VersionForm()
     return render(request, "version_form.html", {"form": form, "agreement": agreement})
 
 
+@role_required(*AGREEMENT_ROLES)
 def version_edit(request, pk):
     version = AgreementVersion.objects.get(ID_version=pk)
     agreement = version.ID_agreement
@@ -117,6 +134,7 @@ def version_edit(request, pk):
     return render(request, "version_form.html", {"form": form, "agreement": agreement})
 
 
+@role_required(*AGREEMENT_ROLES)
 def righttorent_add(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     if request.method == "POST":
@@ -129,6 +147,7 @@ def righttorent_add(request, pk):
         check = form.save(commit=False)
         check.ID_agreement = agreement
         check.save()
+        log_action(request, "create", check)
         return redirect("agreement_detail", pk=pk)
     return render(request, "righttorent_form.html", {"form": form, "agreement": agreement})
 
@@ -173,6 +192,7 @@ def generate_schedule(agreement, version):
         start = next_start
 
 
+@role_required(*FINANCE_ROLES)
 def schedule(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     version = agreement.versions.order_by("version_number").last()
@@ -180,6 +200,7 @@ def schedule(request, pk):
                     and not version.dues.exists())
     if request.method == "POST" and can_generate:
         generate_schedule(agreement, version)
+        log_action(request, "create", agreement)
         return redirect("schedule", pk=pk)
     dues = PaymentDue.objects.filter(ID_version__ID_agreement=agreement).order_by("period_start")
     for due in dues:
@@ -188,13 +209,14 @@ def schedule(request, pk):
                   {"agreement": agreement, "dues": dues, "can_generate": can_generate})
 
 
+@role_required(*FINANCE_ROLES)
 def invoice_create(request, pk):
     due = PaymentDue.objects.get(ID_due=pk)
     agreement = due.ID_version.ID_agreement
     exists = due.invoice_set.filter(is_cancelled=False).exists()
     if request.method == "POST" and not due.is_cancelled and not exists:
         deposit = due.ID_version.deposit_amount
-        Invoice.objects.create(
+        invoice = Invoice.objects.create(
             number="INV-" + str(Invoice.objects.count() + 1).zfill(5),
             ID_due=due,
             ID_student=agreement.ID_booking.student,
@@ -203,9 +225,11 @@ def invoice_create(request, pk):
             included_items=due.ID_version.included_services,
             separate_items="Security deposit: £" + str(deposit) if deposit else "",
         )
+        log_action(request, "create", invoice)
     return redirect("schedule", pk=agreement.ID_agreement)
 
 
+@role_required(*FINANCE_ROLES)
 def invoice_list(request):
     invoices = Invoice.objects.all().order_by("due_date")
     student = request.GET.get("student")
@@ -231,6 +255,7 @@ def invoice_list(request):
     return render(request, "invoice_list.html", {"invoices": invoices, "statuses": statuses})
 
 
+@role_required(*FINANCE_ROLES)
 def invoice_detail(request, pk):
     invoice = Invoice.objects.get(ID_invoice=pk)
     reason = request.POST.get("reason")
@@ -238,6 +263,7 @@ def invoice_detail(request, pk):
         invoice.is_cancelled = True
         invoice.cancel_reason = reason
         invoice.save()
+        log_action(request, "update", invoice)
         return redirect("invoice_detail", pk=pk)
     return render(request, "invoice_detail.html", {"invoice": invoice})
 
@@ -249,7 +275,7 @@ def make_receipt(payment):
                            ID_payment=payment)
 
 
-@login_required
+@role_required(*FINANCE_ROLES)
 def payment_add(request):
     if request.method == "POST":
         form = PaymentForm(request.POST)
@@ -258,13 +284,14 @@ def payment_add(request):
             payment.ID_user = request.user
             payment.save()
             make_receipt(payment)
+            log_action(request, "create", payment)
             return redirect("payment_detail", pk=payment.ID_payment)
     else:
         form = PaymentForm()
     return render(request, "payment_form.html", {"form": form})
 
 
-@login_required
+@role_required(*FINANCE_ROLES)
 def payment_detail(request, pk):
     payment = Payment.objects.get(ID_payment=pk)
     allocations = PaymentAllocation.objects.filter(ID_payment=payment)
@@ -287,6 +314,7 @@ def payment_detail(request, pk):
             allocation = form.save(commit=False)
             allocation.ID_payment = payment
             allocation.save()
+            log_action(request, "create", allocation)
             return redirect("payment_detail", pk=pk)
 
     return render(request, "receipt_detail.html", {
@@ -295,7 +323,7 @@ def payment_detail(request, pk):
         "open_invoices": invoices.filter(pk__in=open_ids)})
 
 
-@login_required
+@role_required(*FINANCE_ROLES)
 def payment_correct(request, pk):
     original = Payment.objects.get(ID_payment=pk)
     reason = request.POST.get("reason")
@@ -308,9 +336,11 @@ def payment_correct(request, pk):
     for a in PaymentAllocation.objects.filter(ID_payment=original):
         PaymentAllocation.objects.create(ID_payment=reversal, ID_invoice=a.ID_invoice, amount=-a.amount)
     make_receipt(reversal)
+    log_action(request, "create", reversal)
     return redirect("payment_detail", pk=reversal.ID_payment)
 
 
+@role_required(*FINANCE_ROLES)
 def payment_list(request):
     payments = Payment.objects.all().order_by("-payment_date")
     student = request.GET.get("student")
@@ -339,7 +369,7 @@ def real_kind(t):
     return t.ID_reversed.kind if t.ID_reversed else t.kind
 
 
-@login_required
+@role_required(*FINANCE_ROLES)
 def deposit_detail(request, pk):
     agreement = Agreement.objects.get(ID_agreement=pk)
     deposit, created = SecurityDeposit.objects.get_or_create(ID_agreement=agreement)
@@ -372,6 +402,7 @@ def deposit_detail(request, pk):
                 t.ID_invoice = None
             t.ID_deposit = deposit
             t.save()
+            log_action(request, "create", t)
             return redirect("deposit_detail", pk=pk)
 
     totals = {"received": 0, "damage_deduction": 0, "unpaid_deduction": 0, "refund": 0}
@@ -386,7 +417,7 @@ def deposit_detail(request, pk):
         "outstanding": sum(i.balance() for i in invoices)})
 
 
-@login_required
+@role_required(*FINANCE_ROLES)
 def deposit_reverse(request, pk):
     old = DepositTransaction.objects.get(ID_transaction=pk)
     deposit = old.ID_deposit
@@ -394,7 +425,8 @@ def deposit_reverse(request, pk):
     done = old.ID_reversed or DepositTransaction.objects.filter(ID_reversed=old).exists()
     used = old.kind == "received" and old.amount > deposit.remaining()
     if request.method == "POST" and reason and not done and not used:
-        DepositTransaction.objects.create(
+        reversal = DepositTransaction.objects.create(
             ID_deposit=deposit, kind="reversal", amount=-old.amount, reason=reason,
             ID_invoice=old.ID_invoice, ID_reversed=old)
+        log_action(request, "create", reversal)
     return redirect("deposit_detail", pk=deposit.ID_agreement.ID_agreement)
