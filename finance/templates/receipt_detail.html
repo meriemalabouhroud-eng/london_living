@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ payment.receipt.number }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>@media print { .no-print { display: none; } }</style>
+</head>
+<body class="container mt-4">
+    <h3>Receipt {{ payment.receipt.number }}</h3>
+    <p>Student: {{ payment.ID_student }}<br>
+       Date: {{ payment.payment_date }}<br>
+       Amount: £{{ payment.amount }}<br>
+       Method: {{ payment.method }} {{ payment.reference }}<br>
+       Recorded by: {{ payment.ID_user }}</p>
+    {% if payment.ID_reversed %}<p>Correction of {{ payment.ID_reversed.receipt.number }}: {{ payment.reason }}</p>{% endif %}
+    {% if is_reversed %}<p class="text-danger">This payment was reversed.</p>{% endif %}
+
+    <table class="table table-striped">
+        <tr><th>Invoice</th><th>Allocated</th></tr>
+        {% for a in allocations %}
+        <tr><td>{{ a.ID_invoice }}</td><td>£{{ a.amount }}</td></tr>
+        {% empty %}
+        <tr><td colspan="2">Not allocated yet.</td></tr>
+        {% endfor %}
+    </table>
+
+    <div class="no-print">
+        {% if can_allocate %}
+        <h5>Left to allocate: £{{ left }}</h5>
+        {% for i in open_invoices %}<div>{{ i.number }}: owes £{{ i.balance }}</div>{% endfor %}
+        <form method="POST">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary">Allocate</button>
+        </form>
+        <p class="text-danger">{{ message }}</p>
+        {% endif %}
+
+        <button class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+        <a class="btn btn-secondary" href="{% url 'payment_list' %}">Payment log</a>
+
+        {% if not payment.ID_reversed and not is_reversed %}
+        <form method="POST" action="{% url 'payment_correct' payment.ID_payment %}" class="mt-3">
+            {% csrf_token %}
+            <input type="text" name="reason" placeholder="Reason" required>
+            <button type="submit" class="btn btn-danger">Reverse this payment</button>
+        </form>
+        {% endif %}
+    </div>
+</body>
+</html>

@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('properties.urls')),
     path('', include('accounts.urls')),
     path('', include('applications.urls')),
+    path('', include('finance.urls')),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

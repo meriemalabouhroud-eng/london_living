@@ -3,6 +3,10 @@
   <h4>Students</h4>
   <form method="get" class="d-flex gap-2 mb-3 d-print-none">
     <input class="form-control" name="search" value="{{ query }}" placeholder="Name or email">
+    <select class="form-select" name="university">
+  <option value="">All universities</option>
+  {% for u in universities %}<option value="{{ u.id }}" {% if u.id|stringformat:"s" == request.GET.university %}selected{% endif %}>{{ u.name }}</option>{% endfor %}
+</select>
     <button class="btn btn-primary">Search</button>
   </form>
   <a class="btn btn-success d-print-none" href="{% url 'student_add' %}">Add</a>

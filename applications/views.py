@@ -7,6 +7,9 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.contrib.auth import login
 from .forms import SignupForm, MyProfileForm, MyApplicationForm
+from accounts.utils import log_action
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
 
 @role_required("Accommodation Officer")
 def university_list(request):
@@ -48,6 +51,7 @@ def university_delete(request, pk):
     if request.method == "POST":
         try:
             university.delete()
+            log_action(request, "delete", student)
             return redirect("university_list")
         except ProtectedError:
             error = "This university has students and cannot be deleted."
@@ -56,10 +60,14 @@ def university_delete(request, pk):
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def student_list(request):
     query = request.GET.get("search", "")
+    university = request.GET.get("university", "")
     students = Student.objects.filter(
         Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query)
     ).order_by("last_name")
-    return render(request, "student_list.html", {"students": students, "query": query})
+    if university:
+        students = students.filter(university_id=university)
+    return render(request, "student_list.html", {"students": students, "query": query,
+                                                 "universities": University.objects.order_by("name")})
 
 @role_required("Accommodation Officer")
 def student_form(request, pk=None):
@@ -77,6 +85,7 @@ def student_delete(request, pk):
     if request.method == "POST":
         try:
             student.delete()
+            log_action(request, "delete", student)
             return redirect("student_list")
         except ProtectedError:
             error = "This student has linked records and cannot be deleted."
@@ -84,8 +93,12 @@ def student_delete(request, pk):
 @role_required("Accommodation Officer")
 def guarantor_list(request):
     query = request.GET.get("search", "")
+    status = request.GET.get("status", "")
     guarantors = Guarantor.objects.filter(name__icontains=query).order_by("name")
-    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query})
+    if status:
+        guarantors = guarantors.filter(status=status)
+    return render(request, "guarantor_list.html", {"guarantors": guarantors, "query": query,
+                                                   "statuses": Guarantor.STATUS_CHOICES})
 
 @role_required("Accommodation Officer")
 def guarantor_form(request, pk=None):
@@ -100,6 +113,7 @@ def guarantor_form(request, pk=None):
 def guarantor_delete(request, pk):
     guarantor = get_object_or_404(Guarantor, id=pk)
     if request.method == "POST":
+        log_action(request, "delete", guarantor)
         guarantor.delete()
         return redirect("guarantor_list")
     return render(request, "guarantor_delete.html", {"guarantor": guarantor})
@@ -118,14 +132,23 @@ def document_list(request, student_id):
 def document_delete(request, pk):
     document = get_object_or_404(Document, id=pk)
     if request.method == "POST":
+        log_action(request, "delete", document)
         document.delete()
     return redirect("document_list", student_id=document.student_id)
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def application_list(request):
+    q = request.GET.get("search", "")
     status = request.GET.get("status", "")
-    applications = Application.objects.order_by("-created_at")
+    borough = request.GET.get("borough", "")
+    applications = Application.objects.filter(
+        Q(student__first_name__icontains=q) | Q(student__last_name__icontains=q)
+    ).order_by("-created_at")
     if status:
         applications = applications.filter(status=status)
+    if borough:
+        applications = applications.filter(
+            Q(choices__borough__icontains=borough) | Q(choices__residence__borough__icontains=borough)
+        ).distinct()
     return render(request, "application_list.html",
                   {"applications": applications, "statuses": Application.STATUS_CHOICES})
 
@@ -150,6 +173,7 @@ def application_detail(request, pk):
         decision.save()
         application.status = decision.status
         application.save()
+        log_action(request, "update", application)
         return redirect("application_detail", pk=application.id)
     return render(request, "application_detail.html",
                   {"application": application, "form": form})
@@ -160,14 +184,25 @@ def offer_add(request, application_id):
                       start_date=application.arrival_date, end_date=application.end_date)
     form = OfferForm(request.POST or None, instance=booking)
     if form.is_valid():
-        form.save()
+        booking = form.save()
+        log_action(request, "create", booking)
         return redirect("booking_list")
     return render(request, "offer_form.html", {"form": form, "application": application})
 
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def booking_list(request):
-    bookings = Booking.objects.order_by("-start_date")
-    return render(request, "booking_list.html", {"bookings": bookings})
+    q = request.GET.get("search", "")
+    status = request.GET.get("status", "")
+    date = request.GET.get("date", "")
+    bookings = Booking.objects.filter(
+        Q(student__first_name__icontains=q) | Q(student__last_name__icontains=q)
+    ).order_by("-start_date")
+    if status:
+        bookings = bookings.filter(status=status)
+    if date:
+        bookings = bookings.filter(start_date__lte=date, end_date__gte=date)
+    return render(request, "booking_list.html",
+                  {"bookings": bookings, "statuses": Booking.STATUS_CHOICES})
 
 @role_required("Accommodation Officer")
 def booking_status(request, pk, status):
@@ -177,6 +212,7 @@ def booking_status(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            log_action(request, "update", booking)
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
     return redirect("booking_list")
@@ -245,6 +281,7 @@ def my_booking_answer(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            log_action(request, "update", booking)
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))
     return redirect("my_bookings")
@@ -255,6 +292,25 @@ def my_application_withdraw(request, pk):
     if request.method == "POST" and application.status not in ["refused", "withdrawn"]:
         application.status = "withdrawn"
         application.save()
+        log_action(request, "update", application)
         Decision.objects.create(application=application, status="withdrawn")
         application.booking_set.filter(status="pending").update(status="cancelled")
     return redirect("my_applications")
+def private_file(request, folder, filename):
+    # Uploaded documents are personal: only officers and their owner may open them
+    if not request.user.is_authenticated:
+        return redirect("login")
+    name = f"{folder}/{filename}"
+    if folder == "students":
+        record = Document.objects.filter(file=name).first()
+        owned = record and record.student.user_id == request.user.id
+    else:
+        record = Guarantor.objects.filter(document=name).first()
+        owned = record and record.students.filter(user=request.user).exists()
+    if not record:
+        raise Http404("File not found")
+    officer = request.user.is_superuser or request.user.groups.filter(name="Accommodation Officer").exists()
+    if not (officer or owned):
+        raise PermissionDenied
+    field = record.file if folder == "students" else record.document
+    return FileResponse(field.open("rb"))

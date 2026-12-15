@@ -1,11 +1,14 @@
 <h4>Applications</h4>
 <form method="get">
+  <input name="search" value="{{ request.GET.search }}" placeholder="Student name">
+  <input name="borough" value="{{ request.GET.borough }}" placeholder="Borough">
   <select name="status">
     <option value="">All</option>
-    {% for value, label in statuses %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
   <button>Filter</button>
 </form>
+<button onclick="window.print()">Print</button>
 <a href="{% url 'application_add' %}">New application</a>
 <ul>
   {% for a in applications %}
