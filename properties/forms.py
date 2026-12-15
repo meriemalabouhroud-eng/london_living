@@ -1,0 +1,36 @@
+from django import forms
+from .models import Room, Residence, Building, AccommodationType, Pricing
+
+
+class RoomForm(forms.ModelForm):
+    class Meta:
+        model = Room
+        fields = "__all__"
+
+
+class ResidenceForm(forms.ModelForm):
+    class Meta:
+        model = Residence
+        fields = "__all__"
+
+
+class BuildingForm(forms.ModelForm):
+    class Meta:
+        model = Building
+        fields = "__all__"
+
+
+class AccommodationTypeForm(forms.ModelForm):
+    class Meta:
+        model = AccommodationType
+        fields = "__all__"
+
+
+class PricingForm(forms.ModelForm):
+    class Meta:
+        model = Pricing
+        fields = "__all__"
+        widgets = {
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'end_date': forms.DateInput(attrs={'type': 'date'}),
+        }
