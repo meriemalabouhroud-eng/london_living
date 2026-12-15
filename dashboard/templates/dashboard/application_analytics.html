@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Application analysis</h2>
+
+<form method="get">
+  {{ filters.as_p }}
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="{% url 'application_analytics' %}">Reset</a>
+</form>
+
+<p class="mt-3">Received: {{ received }} | Accepted: {{ accepted }} | Refused: {{ refused }} | Waiting list: {{ waiting }}</p>
+<h4>Conversion rate: {{ conversion_rate }}% ({{ converted }} of {{ complete }} complete files)</h4>
+
+<div style="max-width:600px">
+  <h5>By status</h5><canvas id="statusChart"></canvas>
+  <h5>By borough (first choice)</h5><canvas id="boroughChart"></canvas>
+  <h5>By residence (first choice)</h5><canvas id="residenceChart"></canvas>
+  <h5>By room type (first choice)</h5><canvas id="typeChart"></canvas>
+</div>
+
+{{ chart_data|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+
+  function drawChart(id, type, part) {
+    new Chart(document.getElementById(id), {
+      type: type,
+      data: { labels: part.labels, datasets: [{ label: "Applications", data: part.values }] }
+    });
+  }
+
+  drawChart("statusChart", "pie", data.status);
+  drawChart("boroughChart", "bar", data.borough);
+  drawChart("residenceChart", "bar", data.residence);
+  drawChart("typeChart", "bar", data.type);
+</script>
+{% endblock %}

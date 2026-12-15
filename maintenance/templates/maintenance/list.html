@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Maintenance requests</h2>
+
+
+<a href="{% url 'request_create' %}">New request</a>
+
+<a href="{% url 'complaint_list' %}">Complaints</a>
+<form method="get">
+  {{ filters.as_p }}
+  <button class="btn btn-primary" type="submit">Filter</button>
+  <a href="{% url 'request_list' %}">Reset</a>
+</form>
+
+<table class="table table-striped table-hover bg-white">
+  <tr><th>Number</th><th>Location</th><th>Category</th><th>Urgency</th><th>Status</th><th>Late?</th><th>Action</th></tr>
+  {% for r in items %}
+    <tr>
+      <td>{{ r.number }} 
+        {% if r.photo %}<br><a href="{{ r.photo.url }}">photo</a>{% endif %}
+      </td>
+      <td>{{ r.location }}</td>
+      <td>{{ r.get_category_display }}</td>
+      <td>{{ r.get_urgency_display }}</td>
+      <td>{{ r.get_status_display }}</td>
+      <td>{% if r.is_overdue %}OVERDUE{% endif %}</td>
+            <td>
+        {% if can_manage %}
+          <a href="{% url 'work_order_create' r.pk %}">Work orders</a>
+          <form method="post" action="{% url 'change_status' r.pk %}">
+            {% csrf_token %}
+            <select name="status">
+              {% for value, label in statuses %}
+                <option value="{{ value }}" {% if value == r.status %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-primary" type="submit">Update</button>
+          </form>
+        {% endif %}
+                {% if r.status == "resolved" and r.student == user %}
+        <a href="{% url 'confirm_request' r.pk %}">Confirm repair</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6">No requests</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
