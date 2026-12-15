@@ -3,6 +3,7 @@ from . import views
 from . import views_facilities
 from . import views_unavailable
 from . import views_inspections
+from . import views_availability
 
 urlpatterns = [
     path('rooms/', views.room_list, name='room_list'),
@@ -45,4 +46,5 @@ urlpatterns = [
     path('inspections/add/', views_inspections.inspection_add, name='inspection_add'),
     path('inspections/edit/<int:pk>/', views_inspections.inspection_edit, name='inspection_edit'),
     path('inspections/delete/<int:pk>/', views_inspections.inspection_delete, name='inspection_delete'),
+        path('availability/', views_availability.availability_search, name='availability_search'),
 ]
