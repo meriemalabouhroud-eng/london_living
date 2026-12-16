@@ -32,4 +32,6 @@ urlpatterns = [
     path("my/bookings/", views.my_bookings, name="my_bookings"),
     path("my/bookings/<int:pk>/<str:status>/", views.my_booking_answer, name="my_booking_answer"),
     path("my/applications/<int:pk>/withdraw/", views.my_application_withdraw, name="my_application_withdraw"),
+    path("media/students/<str:filename>", views.private_file, {"folder": "students"}),
+    path("media/guarantors/<str:filename>", views.private_file, {"folder": "guarantors"}),
 ]

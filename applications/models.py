@@ -120,6 +120,10 @@ class ApplicationChoice(models.Model):
     class Meta:
         ordering = ["rank"]
         unique_together = ["application", "rank"]
+    def clean(self):
+        # A choice must say where the student wants to live
+        if not self.residence_id and not self.borough:
+            raise ValidationError("Choose a residence or give a borough.")
 class Decision(models.Model):
     application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="decisions")
     status = models.CharField(max_length=20, choices=Application.STATUS_CHOICES)

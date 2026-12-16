@@ -23,7 +23,17 @@
     </div>
   {% endfor %}
 </div>
-
+{% if balances is not None %}
+  <h4 class="mt-4">Student balances (unpaid)</h4>
+  <table class="table table-striped bg-white">
+    <tr><th>Student</th><th>Balance</th></tr>
+    {% for s, total in balances %}
+      <tr><td>{{ s }}</td><td>{{ total }}</td></tr>
+    {% empty %}
+      <tr><td colspan="2">No unpaid invoice</td></tr>
+    {% endfor %}
+  </table>
+{% endif %}
 {% if student %}
   <h4 class="mt-4">My applications</h4>
   <ul class="list-group">
@@ -53,7 +63,17 @@
       <li class="list-group-item">No booking yet</li>
     {% endfor %}
   </ul>
-
+  <h4 class="mt-4">My upcoming payments</h4>
+  <ul class="list-group">
+    {% for invoice, balance, status in dues %}
+      <li class="list-group-item">
+        {{ invoice.number }}: {{ balance }} due {{ invoice.due_date|date:"d/m/Y" }}
+        <b class="{% if status == 'overdue' %}text-danger{% endif %}">{{ status }}</b>
+      </li>
+    {% empty %}
+      <li class="list-group-item">Nothing to pay</li>
+    {% endfor %}
+  </ul>
   <h4 class="mt-4">Recent messages</h4>
   <ul class="list-group">
     {% for n in latest_notifications %}

@@ -3,20 +3,19 @@
   <h4>Guarantors</h4>
   <form method="get" class="d-flex gap-2 mb-3 d-print-none">
     <input class="form-control" name="search" value="{{ query }}" placeholder="Search by name">
+    <select class="form-select" name="status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
     <button class="btn btn-primary">Search</button>
   </form>
   <a class="btn btn-success d-print-none" href="{% url 'guarantor_add' %}">Add</a>
   <button class="btn btn-secondary d-print-none" onclick="window.print()">Print</button>
   <table class="table table-striped mt-3">
-    <tr>
-      <th>Name</th><th>Relationship</th><th>Phone</th><th>Status</th>
-      <th class="d-print-none">Actions</th>
-    </tr>
+    <tr><th>Name</th><th>Relationship</th><th>Phone</th><th>Status</th><th class="d-print-none">Actions</th></tr>
     {% for g in guarantors %}
     <tr>
-      <td>{{ g.name }}</td>
-      <td>{{ g.relationship }}</td>
-      <td>{{ g.phone }}</td>
+      <td>{{ g.name }}</td><td>{{ g.relationship }}</td><td>{{ g.phone }}</td>
       <td>{{ g.get_status_display }}</td>
       <td class="d-print-none">
         <a href="{% url 'guarantor_edit' g.id %}">Edit</a> |
@@ -27,4 +26,4 @@
     <tr><td colspan="5">No guarantor found.</td></tr>
     {% endfor %}
   </table>
-</div>s
+</div>
