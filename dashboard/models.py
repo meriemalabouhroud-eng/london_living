@@ -7,10 +7,17 @@ class Favourite(models.Model):
         ("complaint_create", "New complaint"),
         ("complaint_list", "Complaints"),
         ("room_list", "Rooms"),
+        ("my_application_add", "New application"),
+        ("my_applications", "My applications"),
+        ("my_bookings", "My bookings"),
+        ("application_list", "Applications"),
+        ("booking_list", "Bookings"),
+        ("room_add", "Add a room"),
+        ("analytics", "Occupancy analytics"),
     ]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     url_name = models.CharField(max_length=50, choices=SHORTCUTS)
-class Meta:
+    class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "url_name"], name="unique_favourite"),
         ]
