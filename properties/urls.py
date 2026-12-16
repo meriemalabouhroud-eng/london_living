@@ -46,5 +46,5 @@ urlpatterns = [
     path('inspections/add/', views_inspections.inspection_add, name='inspection_add'),
     path('inspections/edit/<int:pk>/', views_inspections.inspection_edit, name='inspection_edit'),
     path('inspections/delete/<int:pk>/', views_inspections.inspection_delete, name='inspection_delete'),
-        path('availability/', views_availability.availability_search, name='availability_search'),
+     path('availability/', views_availability.availability_search, name='availability_search'),
 ]
