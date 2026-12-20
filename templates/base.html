@@ -24,6 +24,18 @@
           <a class="nav-link" href="{% url 'payment_list' %}">Payments</a>
         {% endif %}
         <a class="nav-link" href="{% url 'room_list' %}">Rooms</a>
+        <a class="nav-link" href="{% url 'availability_search' %}">Availability</a>
+        {% if nav_officer %}
+          <a class="nav-link" href="{% url 'residence_list' %}">Residences</a>
+          <a class="nav-link" href="{% url 'building_list' %}">Buildings</a>
+          <a class="nav-link" href="{% url 'type_list' %}">Types</a>
+          <a class="nav-link" href="{% url 'pricing_list' %}">Pricing</a>
+          <a class="nav-link" href="{% url 'facility_list' %}">Facilities</a>
+          <a class="nav-link" href="{% url 'unavailable_list' %}">Unavailable</a>
+        {% endif %}
+        {% if nav_inspector %}
+          <a class="nav-link" href="{% url 'inspection_list' %}">Inspections</a>
+        {% endif %}
         <a class="nav-link" href="{% url 'request_list' %}">Maintenance</a>
         <a class="nav-link" href="{% url 'complaint_list' %}">Complaints</a>
         {% if nav_manager %}
