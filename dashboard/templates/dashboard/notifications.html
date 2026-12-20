@@ -1,22 +1,31 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Notifications</h2>
-<a href="{% url 'dashboard' %}">Back</a>
-<ul>
-  {% for n in notifications %}
-    <li>
-      {% if n.is_read %}{{ n.message }}{% else %}<b>{{ n.message }}</b>{% endif %}
-      <small>{{ n.created_at|date:"d/m/Y H:i" }}</small>
-      {% if not n.is_read %}
-        <form method="post" action="{% url 'mark_read' n.pk %}" style="display:inline">
-          {% csrf_token %}
-          <button class="btn btn-primary" type="submit">Mark as read</button>
-        </form>
-      {% endif %}
-    </li>
-  {% empty %}
-    <li>No notifications</li>
-  {% endfor %}
-</ul>
+<p class="lsl-sub">Messages about your requests, applications and bookings.</p>
+<div class="lsl-card lsl-narrow">
+  <ul class="lsl-list">
+    {% for n in notifications %}
+      <li>
+        <span>
+          {% if not n.is_read %}<span class="lsl-dot"></span>{% endif %}
+          {% if n.is_read %}{{ n.message }}{% else %}<b>{{ n.message }}</b>{% endif %}
+          <span class="lsl-meta">&middot; {{ n.created_at|date:"d/m/Y H:i" }}</span>
+        </span>
+        {% if not n.is_read %}
+          <form method="post" action="{% url 'mark_read' n.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Mark as read</button>
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li>No notifications</li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="text-center mt-3"><a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Back to dashboard</a></div>
+</div>
 {% endblock %}

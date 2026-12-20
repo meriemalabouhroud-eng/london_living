@@ -1,111 +1,122 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Dashboard</h2>
-<p>Welcome {{ user.username }}</p>
+<p class="lsl-sub">Welcome {{ user.username }}</p>
 
-{% if can_occupancy %}
-  <a class="btn btn-outline-primary mb-3" href="{% url 'analytics' %}">Occupancy analytics</a>
-{% endif %}
-{% if can_applications %}
-  <a class="btn btn-outline-primary mb-3" href="{% url 'application_analytics' %}">Application analytics</a>
-{% endif %}
+<div class="text-center mb-3">
+  {% if can_occupancy %}<a class="btn btn-outline-primary" href="{% url 'analytics' %}">Occupancy analytics</a>{% endif %}
+  {% if can_applications %}<a class="btn btn-outline-primary" href="{% url 'application_analytics' %}">Application analytics</a>{% endif %}
+</div>
 
-<div class="row g-3">
+<div class="lsl-stats">
   {% for title, value in cards %}
-    <div class="col-6 col-md-3">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="text-muted">{{ title }}</div>
-          <h2>{{ value }}</h2>
-        </div>
-      </div>
-    </div>
+    <div class="lsl-stat"><div class="lsl-num">{{ value }}</div><div class="lsl-label">{{ title }}</div></div>
   {% endfor %}
 </div>
+
 {% if balances is not None %}
-  <h4 class="mt-4">Student balances (unpaid)</h4>
-  <table class="table table-striped bg-white">
-    <tr><th>Student</th><th>Balance</th></tr>
-    {% for s, total in balances %}
-      <tr><td>{{ s }}</td><td>{{ total }}</td></tr>
-    {% empty %}
-      <tr><td colspan="2">No unpaid invoice</td></tr>
-    {% endfor %}
-  </table>
+  <h4>Student balances (unpaid)</h4>
+  <div class="lsl-card">
+    <table class="table">
+      <tr><th>Student</th><th>Balance</th></tr>
+      {% for s, total in balances %}
+        <tr><td>{{ s }}</td><td>{{ total }}</td></tr>
+      {% empty %}
+        <tr><td colspan="2">No unpaid invoice</td></tr>
+      {% endfor %}
+    </table>
+  </div>
 {% endif %}
+
 {% if student %}
-  <h4 class="mt-4">My applications</h4>
-  <ul class="list-group">
-    {% for a in applications %}
-      <li class="list-group-item">
-        {{ a.created_at|date:"d/m/Y" }}: <b>{{ a.get_status_display }}</b>
-        {% if a.status == "new" or a.status == "incomplete" or a.status == "review" %}
-          {% with missing=a.missing_items %}
-            {% if missing %}<div class="text-danger">Missing: {{ missing|join:", " }}</div>{% endif %}
-          {% endwith %}
-        {% endif %}
-      </li>
-    {% empty %}
-      <li class="list-group-item">No application yet. <a href="{% url 'my_application_add' %}">Apply</a></li>
-    {% endfor %}
-  </ul>
+  <h4>My applications</h4>
+  <div class="lsl-card">
+    <ul class="lsl-list">
+      {% for a in applications %}
+        <li>
+          <span>{{ a.created_at|date:"d/m/Y" }}
+            {% if a.status == "new" or a.status == "incomplete" or a.status == "review" %}
+              {% with missing=a.missing_items %}
+                {% if missing %}<br><span class="text-danger small">Missing: {{ missing|join:", " }}</span>{% endif %}
+              {% endwith %}
+            {% endif %}
+          </span>
+          <span class="lsl-pill">{{ a.get_status_display }}</span>
+        </li>
+      {% empty %}
+        <li>No application yet. <a href="{% url 'my_application_add' %}">Apply</a></li>
+      {% endfor %}
+    </ul>
+  </div>
 
-  <h4 class="mt-4">My bookings</h4>
-  <ul class="list-group">
-    {% for b in bookings %}
-      <li class="list-group-item">
-        Room {{ b.room }}: {{ b.start_date|date:"d/m/Y" }} - {{ b.end_date|date:"d/m/Y" }}
-        <b>{{ b.get_status_display }}</b>
-        {% if b.status == "pending" %}<a href="{% url 'my_bookings' %}">Answer</a>{% endif %}
-      </li>
-    {% empty %}
-      <li class="list-group-item">No booking yet</li>
-    {% endfor %}
-  </ul>
-  <h4 class="mt-4">My upcoming payments</h4>
-  <ul class="list-group">
-    {% for invoice, balance, status in dues %}
-      <li class="list-group-item">
-        {{ invoice.number }}: {{ balance }} due {{ invoice.due_date|date:"d/m/Y" }}
-        <b class="{% if status == 'overdue' %}text-danger{% endif %}">{{ status }}</b>
-      </li>
-    {% empty %}
-      <li class="list-group-item">Nothing to pay</li>
-    {% endfor %}
-  </ul>
-  <h4 class="mt-4">Recent messages</h4>
-  <ul class="list-group">
-    {% for n in latest_notifications %}
-      <li class="list-group-item">{{ n.message }}</li>
-    {% empty %}
-      <li class="list-group-item">No messages</li>
-    {% endfor %}
-  </ul>
+  <h4>My bookings</h4>
+  <div class="lsl-card">
+    <ul class="lsl-list">
+      {% for b in bookings %}
+        <li>
+          <span>Room {{ b.room }} &middot; {{ b.start_date|date:"d/m/Y" }} - {{ b.end_date|date:"d/m/Y" }}
+            {% if b.status == "pending" %}<a href="{% url 'my_bookings' %}">Answer</a>{% endif %}</span>
+          <span class="lsl-pill">{{ b.get_status_display }}</span>
+        </li>
+      {% empty %}
+        <li>No booking yet</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <h4>My upcoming payments</h4>
+  <div class="lsl-card">
+    <ul class="lsl-list">
+      {% for invoice, balance, status in dues %}
+        <li>
+          <span>{{ invoice.number }} &middot; {{ balance }} due {{ invoice.due_date|date:"d/m/Y" }}</span>
+          <span class="lsl-pill {% if status == 'overdue' %}warn{% endif %}">{{ status }}</span>
+        </li>
+      {% empty %}
+        <li>Nothing to pay</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <h4>Recent messages</h4>
+  <div class="lsl-card">
+    <ul class="lsl-list">
+      {% for n in latest_notifications %}
+        <li>{{ n.message }}</li>
+      {% empty %}
+        <li>No messages</li>
+      {% endfor %}
+    </ul>
+  </div>
 {% endif %}
 
-<h4 class="mt-4">My favourites</h4>
-<ul class="list-group mb-3">
-  {% for f in favourites %}
-    <li class="list-group-item d-flex justify-content-between">
-      <a href="{% url f.url_name %}">{{ f.get_url_name_display }}</a>
-      <form method="post" action="{% url 'remove_favourite' f.pk %}">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-sm btn-danger">Remove</button>
-      </form>
-    </li>
-  {% empty %}
-    <li class="list-group-item">No favourites yet</li>
-  {% endfor %}
-</ul>
-
-<form method="post" action="{% url 'add_favourite' %}" class="d-flex gap-2">
-  {% csrf_token %}
-  <select name="url_name">
-    {% for value, label in shortcuts %}
-      <option value="{{ value }}">{{ label }}</option>
+<h4>My favourites</h4>
+<div class="lsl-card">
+  <ul class="lsl-list">
+    {% for f in favourites %}
+      <li>
+        <a href="{% url f.url_name %}">{{ f.get_url_name_display }}</a>
+        <form method="post" action="{% url 'remove_favourite' f.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+        </form>
+      </li>
+    {% empty %}
+      <li>No favourites yet</li>
     {% endfor %}
-  </select>
-  <button type="submit" class="btn btn-primary">Add</button>
-</form>
+  </ul>
+  <form method="post" action="{% url 'add_favourite' %}" class="d-flex gap-2 mt-3">
+    {% csrf_token %}
+    <select name="url_name">
+      {% for value, label in shortcuts %}
+        <option value="{{ value }}">{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Add</button>
+  </form>
+</div>
+</div>
 {% endblock %}

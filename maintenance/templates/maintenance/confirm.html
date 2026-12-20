@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Confirm repair {{ item.number }}</h2>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">Confirm</button></form>
-<a href="{% url 'request_list' %}">Back</a>
+<p class="lsl-sub">Rate the repair from 1 to 5.</p>
+<div class="lsl-card lsl-narrow">
+  <form method="post">{% csrf_token %}{{ form.as_p }}
+    <button class="btn btn-primary" type="submit">Confirm</button>
+    <a class="btn btn-outline-secondary" href="{% url 'request_list' %}">Back</a>
+  </form>
+</div>
+</div>
 {% endblock %}

@@ -1,50 +1,62 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Maintenance requests</h2>
+<p class="lsl-sub">Report a problem, follow the repair, confirm when it is fixed.</p>
 
+<div class="text-center mb-3">
+  <a class="btn btn-primary" href="{% url 'request_create' %}">New request</a>
+  <a class="btn btn-outline-secondary" href="{% url 'complaint_list' %}">Complaints</a>
+</div>
 
-<a href="{% url 'request_create' %}">New request</a>
+<div class="lsl-card lsl-filters">
+  <form method="get">
+    {{ filters.as_p }}
+    <p><button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn btn-outline-secondary" href="{% url 'request_list' %}">Reset</a></p>
+  </form>
+</div>
 
-<a href="{% url 'complaint_list' %}">Complaints</a>
-<form method="get">
-  {{ filters.as_p }}
-  <button class="btn btn-primary" type="submit">Filter</button>
-  <a href="{% url 'request_list' %}">Reset</a>
-</form>
-
-<table class="table table-striped table-hover bg-white">
-  <tr><th>Number</th><th>Location</th><th>Category</th><th>Urgency</th><th>Status</th><th>Late?</th><th>Action</th></tr>
-  {% for r in items %}
-    <tr>
-      <td>{{ r.number }} 
-        {% if r.photo %}<br><a href="{{ r.photo.url }}">photo</a>{% endif %}
-      </td>
-      <td>{{ r.location }}</td>
-      <td>{{ r.get_category_display }}</td>
-      <td>{{ r.get_urgency_display }}</td>
-      <td>{{ r.get_status_display }}</td>
-      <td>{% if r.is_overdue %}OVERDUE{% endif %}</td>
-            <td>
+{% for r in items %}
+  <div class="lsl-card">
+    <div class="lsl-row">
+      <div class="d-flex gap-3">
+        {% if r.photo %}<a href="{{ r.photo.url }}"><img class="lsl-thumb" src="{{ r.photo.url }}" alt="Photo of {{ r.number }}"></a>{% endif %}
+        <div>
+          <p class="lsl-title">{{ r.number }}</p>
+          <p class="mb-1">
+            <span class="lsl-pill">{{ r.get_category_display }}</span>
+            <span class="lsl-pill {% if r.urgency == 'high' %}warn{% endif %}">{{ r.get_urgency_display }} urgency</span>
+            {% if r.is_overdue %}<span class="lsl-pill warn">OVERDUE</span>{% endif %}
+          </p>
+          <p class="lsl-meta mb-1">{{ r.location }}</p>
+          <p class="mb-0">{{ r.description|truncatewords:25 }}</p>
+        </div>
+      </div>
+      <div class="lsl-side">
+        <p class="mb-2"><span class="lsl-pill {% if r.status == 'closed' or r.status == 'resolved' %}dark{% endif %}">{{ r.get_status_display }}</span></p>
         {% if can_manage %}
-          <a href="{% url 'work_order_create' r.pk %}">Work orders</a>
-          <form method="post" action="{% url 'change_status' r.pk %}">
+          <a class="btn btn-outline-secondary btn-sm mb-2" href="{% url 'work_order_create' r.pk %}">Work orders</a>
+          <form method="post" action="{% url 'change_status' r.pk %}" class="d-flex gap-2">
             {% csrf_token %}
-            <select name="status">
+            <select name="status" class="form-select form-select-sm">
               {% for value, label in statuses %}
                 <option value="{{ value }}" {% if value == r.status %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
             </select>
-            <button class="btn btn-primary" type="submit">Update</button>
+            <button class="btn btn-primary btn-sm" type="submit">Update</button>
           </form>
         {% endif %}
-                {% if r.status == "resolved" and r.student == user %}
-        <a href="{% url 'confirm_request' r.pk %}">Confirm repair</a>
+        {% if r.status == "resolved" and r.student == user %}
+          <a class="btn btn-primary btn-sm" href="{% url 'confirm_request' r.pk %}">Confirm repair</a>
         {% endif %}
-      </td>
-    </tr>
-  {% empty %}
-    <tr><td colspan="6">No requests</td></tr>
-  {% endfor %}
-</table>
+      </div>
+    </div>
+  </div>
+{% empty %}
+  <div class="lsl-card text-center">No requests</div>
+{% endfor %}
+</div>
 {% endblock %}

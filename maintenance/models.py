@@ -8,6 +8,8 @@ class MaintenanceRequest(models.Model):
          PLUMBING = "plumbing", "Plumbing"
          ELECTRICITY = "electricity", "Electricity"
          HEATING = "heating", "Heating"
+         FURNITURE = "furniture", "Furniture"
+         INTERNET = "internet", "Internet"
          OTHER = "other", "Other"
         class Urgency(models.TextChoices):
          LOW = "low", "Low"

@@ -1,0 +1,64 @@
+{# Shared look for the maintenance and dashboard pages. Include once at the top of a page. #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+    :root {
+    --lsl-bg: #e7e4dc;
+    --lsl-card: #fdf9ef;
+    --lsl-ink: #12262b;
+    --lsl-muted: #5d6b6e;
+    --lsl-teal: #06343b;
+    --lsl-sage: #cfd9d3;
+    --lsl-line: #c5ccc8;
+    --lsl-warn: #f3d9c4;
+    --lsl-warn-ink: #7a3412;
+  }
+    body, body.bg-light { background: var(--lsl-bg) !important; color: var(--lsl-ink); font-family: "Inter", system-ui, sans-serif; }
+  .navbar.bg-dark { background: var(--lsl-teal) !important; }
+  .navbar .navbar-nav { flex-wrap: wrap; }
+  .navbar .btn-outline-light { border-radius: 999px; }
+    .lsl h2, .lsl h3, .lsl .lsl-serif { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; letter-spacing: .2px; }
+  .lsl h2 { font-size: 2.6rem; text-align: center; margin: .5rem 0 .25rem; }
+  .lsl .lsl-sub { text-align: center; color: var(--lsl-muted); margin-bottom: 1.5rem; }
+  .lsl h4 { font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 1.7rem; margin: 2rem 0 .75rem; }
+  .lsl a:not(.btn) { color: var(--lsl-teal); }
+    .lsl-card { background: var(--lsl-card); border-radius: 24px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .lsl-row { display: grid; grid-template-columns: 1fr; gap: 1rem; align-items: stretch; }
+  @media (min-width: 768px) { .lsl-row { grid-template-columns: 1fr 260px; } }
+  .lsl-side { border-left: 1px solid var(--lsl-teal); padding-left: 1.25rem; }
+  @media (max-width: 767px) { .lsl-side { border-left: 0; border-top: 1px solid var(--lsl-teal); padding: 1rem 0 0; } }
+  .lsl-thumb { width: 140px; height: 110px; object-fit: cover; border-radius: 14px; background: var(--lsl-sage); }
+  .lsl-title { font-family: "Instrument Serif", Georgia, serif; font-size: 2rem; line-height: 1.1; margin: 0; }
+  .lsl-meta { color: var(--lsl-muted); font-size: .9rem; }
+    .lsl-pill { display: inline-block; padding: .2rem .75rem; border-radius: 999px; background: var(--lsl-sage); color: var(--lsl-teal); font-size: .8rem; font-weight: 500; }
+  .lsl-pill.warn { background: var(--lsl-warn); color: var(--lsl-warn-ink); }
+  .lsl-pill.dark { background: var(--lsl-teal); color: #fff; }
+
+  .lsl .btn { border-radius: 999px; padding: .45rem 1.4rem; font-weight: 500; }
+  .lsl .btn-primary { background: var(--lsl-teal); border-color: var(--lsl-teal); }
+  .lsl .btn-primary:hover { background: #0a4b55; border-color: #0a4b55; }
+  .lsl .btn-outline-primary, .lsl .btn-outline-secondary { color: var(--lsl-teal); border-color: var(--lsl-teal); background: var(--lsl-card); }
+  .lsl .btn-outline-primary:hover, .lsl .btn-outline-secondary:hover { background: var(--lsl-teal); color: #fff; }
+  .lsl .btn-sm { padding: .25rem .9rem; }
+  .lsl .btn-danger { background: transparent; color: #9b2c1a; border-color: #9b2c1a; }
+  .lsl input:not([type=checkbox]), .lsl select, .lsl textarea { border-radius: 14px; border: 1px solid var(--lsl-line); background: #fff; }
+  .lsl label { font-size: .85rem; color: var(--lsl-muted); display: block; margin-bottom: .2rem; }
+  .lsl form p { margin-bottom: .9rem; }
+  .lsl .helptext, .lsl .errorlist { font-size: .8rem; }
+  .lsl .errorlist { color: #9b2c1a; list-style: none; padding: 0; margin: 0 0 .25rem; }
+  .lsl-filters form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 1rem; align-items: end; }
+  .lsl-filters form p { margin-bottom: .75rem; }
+  .lsl-narrow { max-width: 640px; margin: 0 auto 1rem; }
+  .lsl-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+  .lsl-stat { background: var(--lsl-card); border-radius: 24px; padding: 1.1rem 1.4rem; }
+  .lsl-stat .lsl-num { font-family: "Instrument Serif", Georgia, serif; font-size: 3rem; line-height: 1; }
+  .lsl-stat .lsl-label { color: var(--lsl-muted); font-size: .85rem; }
+  .lsl-charts { align-items: start; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+  .lsl-charts h4 { font-size: 1.4rem; margin-top: 0; }  
+  .lsl-list { list-style: none; padding: 0; margin: 0; }
+  .lsl-list li { padding: .7rem 0; border-bottom: 1px solid var(--lsl-line); display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+  .lsl-list li:last-child { border-bottom: 0; }
+  .lsl .table { --bs-table-bg: transparent; background: transparent; margin: 0; }
+  .lsl .table th { background: transparent; color: var(--lsl-muted); font-weight: 500; }
+  .lsl-dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--lsl-teal); display: inline-block; margin-right: .5rem; }
+</style>  

@@ -1,15 +1,26 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Work orders for {{ item.number }}</h2>
-<p>{{ item.description }}</p>
-<ul>
-{% for o in orders %}
-  <li>{{ o.scheduled_for }} - {{ o.technician|default:o.contractor }} - {{ o.diagnosis }}</li>
-{% empty %}
-  <li>No work order yet</li>
-{% endfor %}
-</ul>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Save</button></form>
-<a href="{% url 'request_list' %}">Back</a>
+<p class="lsl-sub">{{ item.description }}</p>
+<div class="lsl-card lsl-narrow">
+  <h4 class="mt-0">Planned interventions</h4>
+  <ul class="lsl-list">
+    {% for o in orders %}
+      <li><span>{{ o.scheduled_for|date:"d/m/Y H:i" }} &middot; {{ o.technician|default:o.contractor }}</span> <span class="lsl-meta">{{ o.diagnosis }}</span></li>
+    {% empty %}
+      <li>No work order yet</li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="lsl-card lsl-narrow">
+  <h4 class="mt-0">Add an intervention</h4>
+  <form method="post">{% csrf_token %}{{ form.as_p }}
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-outline-secondary" href="{% url 'request_list' %}">Back</a>
+  </form>
+</div>
+</div>
 {% endblock %}

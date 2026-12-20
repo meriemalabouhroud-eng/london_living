@@ -1,33 +1,51 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Application analysis</h2>
+<p class="lsl-sub">Where applications come from and how many become bookings.</p>
 
-<form method="get">
-  {{ filters.as_p }}
-  <button type="submit" class="btn btn-primary">Filter</button>
-  <a href="{% url 'application_analytics' %}">Reset</a>
-</form>
-
-<p class="mt-3">Received: {{ received }} | Accepted: {{ accepted }} | Refused: {{ refused }} | Waiting list: {{ waiting }}</p>
-<h4>Conversion rate: {{ conversion_rate }}% ({{ converted }} of {{ complete }} complete files)</h4>
-
-<div style="max-width:600px">
-  <h5>By status</h5><canvas id="statusChart"></canvas>
-  <h5>By borough (first choice)</h5><canvas id="boroughChart"></canvas>
-  <h5>By residence (first choice)</h5><canvas id="residenceChart"></canvas>
-  <h5>By room type (first choice)</h5><canvas id="typeChart"></canvas>
+<div class="lsl-card lsl-filters">
+  <form method="get">
+    {{ filters.as_p }}
+    <p><button type="submit" class="btn btn-primary">Filter</button>
+    <a class="btn btn-outline-secondary" href="{% url 'application_analytics' %}">Reset</a></p>
+  </form>
 </div>
+
+<div class="lsl-stats">
+  <div class="lsl-stat"><div class="lsl-num">{{ received }}</div><div class="lsl-label">Received</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ accepted }}</div><div class="lsl-label">Accepted</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ refused }}</div><div class="lsl-label">Refused</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ waiting }}</div><div class="lsl-label">Waiting list</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ conversion_rate }}%</div><div class="lsl-label">Conversion ({{ converted }} of {{ complete }} complete files)</div></div>
+</div>
+
+<div class="lsl-charts">
+  <div class="lsl-card"><h4>By status</h4><canvas id="statusChart"></canvas></div>
+  <div class="lsl-card"><h4>By borough (first choice)</h4><canvas id="boroughChart"></canvas></div>
+  <div class="lsl-card"><h4>By residence (first choice)</h4><canvas id="residenceChart"></canvas></div>
+  <div class="lsl-card"><h4>By room type (first choice)</h4><canvas id="typeChart"></canvas></div>
+</div>
+<div class="text-center mt-3"><a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Back to dashboard</a></div>
 
 {{ chart_data|json_script:"chart-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const palette = ["#06343b", "#7fa39b", "#cfd9d3", "#c97b4a", "#e3b98f", "#8a9a5b"];
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  Chart.defaults.color = "#5d6b6e";
 
   function drawChart(id, type, part) {
+    const many = type === "pie";
     new Chart(document.getElementById(id), {
       type: type,
-      data: { labels: part.labels, datasets: [{ label: "Applications", data: part.values }] }
+      data: { labels: part.labels, datasets: [{
+        label: "Applications", data: part.values,
+        backgroundColor: many ? palette : palette[0], borderRadius: type === "bar" ? 8 : 0 }] },
+      options: { plugins: { legend: { display: many } } }
     });
   }
 
@@ -36,4 +54,5 @@
   drawChart("residenceChart", "bar", data.residence);
   drawChart("typeChart", "bar", data.type);
 </script>
+</div>
 {% endblock %}

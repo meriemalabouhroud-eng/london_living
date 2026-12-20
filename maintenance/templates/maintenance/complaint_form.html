@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>{{ title }}</h2>
-{% if complaint %}<p>{{ complaint.message }}</p>{% endif %}
-<form method="post">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Save</button></form>
-<a href="{% url 'complaint_list' %}">Back</a>
+{% if complaint %}<p class="lsl-sub">{{ complaint.message }}</p>{% endif %}
+<div class="lsl-card lsl-narrow">
+  <form method="post">{% csrf_token %}{{ form.as_p }}
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-outline-secondary" href="{% url 'complaint_list' %}">Back</a>
+  </form>
+</div>
+</div>
 {% endblock %}

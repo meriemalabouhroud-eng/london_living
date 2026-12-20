@@ -1,41 +1,59 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% include "theme.html" %}
+<div class="lsl">
 <h2>Occupancy analysis</h2>
-<a href="{% url 'dashboard' %}">Back</a>
+<p class="lsl-sub">How many rooms are used, by month, status, residence and type.</p>
 
-<form method="get">
-  {{ filters.as_p }}
-  <button class="btn btn-primary" type="submit">Filter</button>
-  <a href="{% url 'analytics' %}">Reset</a>
-</form>
-
-<p>Operable rooms: {{ operable }} | Occupied: {{ occupied }} | Available: {{ available }} | Reserved: {{ reserved }}</p>
-<h3>Occupancy rate: {{ occupancy_rate }}%</h3>
-
-<div style="max-width:600px">
-  <h4>Monthly occupancy rate {{ year }} (%)</h4>
-  <canvas id="monthlyChart"></canvas>
-  <h4>Rooms by status</h4>
-  <canvas id="statusChart"></canvas>
-  <h4>Occupancy rate by residence (%)</h4>
-  <canvas id="residenceChart"></canvas>
-  <h4>Occupancy rate by room type (%)</h4>
-  <canvas id="typeChart"></canvas>
+<div class="lsl-card lsl-filters">
+  <form method="get">
+    {{ filters.as_p }}
+    <p><button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn btn-outline-secondary" href="{% url 'analytics' %}">Reset</a></p>
+  </form>
 </div>
+
+<div class="lsl-stats">
+  <div class="lsl-stat"><div class="lsl-num">{{ occupancy_rate }}%</div><div class="lsl-label">Occupancy rate</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ operable }}</div><div class="lsl-label">Operable rooms</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ occupied }}</div><div class="lsl-label">Occupied</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ available }}</div><div class="lsl-label">Available</div></div>
+  <div class="lsl-stat"><div class="lsl-num">{{ reserved }}</div><div class="lsl-label">Reserved</div></div>
+</div>
+
+<div class="lsl-charts">
+  <div class="lsl-card"><h4>Monthly occupancy rate {{ year }} (%)</h4><canvas id="monthlyChart"></canvas></div>
+  <div class="lsl-card"><h4>Rooms by status</h4><canvas id="statusChart"></canvas></div>
+  <div class="lsl-card"><h4>Occupancy rate by residence (%)</h4><canvas id="residenceChart"></canvas></div>
+  <div class="lsl-card"><h4>Occupancy rate by room type (%)</h4><canvas id="typeChart"></canvas></div>
+</div>
+<div class="text-center mt-3"><a class="btn btn-outline-secondary" href="{% url 'dashboard' %}">Back to dashboard</a></div>
 
 {{ chart_data|json_script:"chart-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   const data = JSON.parse(document.getElementById("chart-data").textContent);
+  const palette = ["#06343b", "#7fa39b", "#cfd9d3", "#c97b4a", "#e3b98f", "#8a9a5b"];
+  Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+  Chart.defaults.color = "#5d6b6e";
 
   function drawChart(id, type, part, title) {
+    const many = type === "pie";
     new Chart(document.getElementById(id), {
       type: type,
       data: {
         labels: part.labels,
-        datasets: [{ label: title, data: part.values }]
-      }
+        datasets: [{
+          label: title,
+          data: part.values,
+          backgroundColor: many ? palette : palette[0],
+          borderColor: type === "line" ? palette[0] : undefined,
+          borderRadius: type === "bar" ? 8 : 0,
+          tension: 0.3
+        }]
+      },
+      options: { plugins: { legend: { display: many } } }
     });
   }
   drawChart("monthlyChart", "line", data.monthly, "Rate %");
@@ -43,4 +61,5 @@
   drawChart("residenceChart", "bar", data.residence, "Rate %");
   drawChart("typeChart", "bar", data.type, "Rate %");
 </script>
+</div>
 {% endblock %}
