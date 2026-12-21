@@ -1,13 +1,15 @@
 /* Finance pages: warm "stay" style (cream, deep teal, serif titles) on top of Bootstrap */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap');
 
-body:has(.finance) { background-color: #e6e3dc !important; }
+/* same colours and font as the maintenance and dashboard pages (templates/theme.html) */
+body:has(.finance) { background-color: #e7e4dc !important; font-family: "Inter", system-ui, sans-serif; }
+body:has(.finance) .navbar.bg-dark { background: #06343b !important; }
 
 .finance {
-    --cream: #fcf9f1;
-    --teal: #0b3b3f;
-    --teal-dark: #072a2d;
-    --sage: #cdd8d2;
+    --cream: #fdf9ef;
+    --teal: #06343b;
+    --teal-dark: #0a4b55;
+    --sage: #cfd9d3;
     --line: #d8d4c8;
     color: #1d2a2c;
     padding-bottom: 2rem;
