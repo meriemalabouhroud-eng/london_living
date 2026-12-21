@@ -1,0 +1,74 @@
+/* Finance pages: warm "stay" style (cream, deep teal, serif titles) on top of Bootstrap */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap');
+
+body:has(.finance) { background-color: #e6e3dc !important; }
+
+.finance {
+    --cream: #fcf9f1;
+    --teal: #0b3b3f;
+    --teal-dark: #072a2d;
+    --sage: #cdd8d2;
+    --line: #d8d4c8;
+    color: #1d2a2c;
+    padding-bottom: 2rem;
+}
+
+/* wavy line above the title */
+.finance::before {
+    content: "";
+    display: block;
+    height: 64px;
+    margin-bottom: .5rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='64' viewBox='0 0 640 64'%3E%3Cg fill='none' stroke='%2337566f' stroke-width='1.2'%3E%3Cpath d='M0 32 C107 0 213 64 320 32 S533 0 640 32'/%3E%3Cpath d='M0 40 C107 8 213 72 320 40 S533 8 640 40' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / auto 100% repeat-x;
+}
+
+/* titles */
+.finance h3 { font-family: 'Instrument Serif', Georgia, serif; font-size: 2.6rem; font-weight: 400; text-align: center; margin: 0 0 1.5rem; }
+.finance h4, .finance h5 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 1.7rem; margin: 2rem 0 .75rem; }
+.finance h5 { font-size: 1.4rem; }
+
+/* buttons: pills */
+.finance .btn { border-radius: 2rem; padding: .45rem 1.3rem; font-weight: 500; margin-right: .25rem; }
+.finance .btn-sm { padding: .25rem .9rem; }
+.finance .btn-primary { --bs-btn-bg: var(--teal); --bs-btn-border-color: var(--teal); --bs-btn-hover-bg: var(--teal-dark); --bs-btn-hover-border-color: var(--teal-dark); --bs-btn-active-bg: var(--teal-dark); --bs-btn-active-border-color: var(--teal-dark); }
+.finance .btn-secondary { --bs-btn-color: var(--teal); --bs-btn-bg: var(--cream); --bs-btn-border-color: var(--line); --bs-btn-hover-color: var(--cream); --bs-btn-hover-bg: var(--teal); --bs-btn-hover-border-color: var(--teal); --bs-btn-active-color: var(--cream); --bs-btn-active-bg: var(--teal); }
+.finance .btn-danger { --bs-btn-bg: #8c2f2f; --bs-btn-border-color: #8c2f2f; --bs-btn-hover-bg: #6e2323; --bs-btn-hover-border-color: #6e2323; }
+.finance table .btn, .finance table form { margin: 0; }
+
+/* tables: rounded cream card, teal header row */
+.finance table { --bs-table-bg: var(--cream); --bs-table-striped-bg: rgba(11, 59, 63, .04); --bs-table-hover-bg: rgba(11, 59, 63, .08);
+    border-collapse: separate; border-spacing: 0; border-radius: 1.25rem; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.finance tr:has(> th + th) th { background: var(--teal); color: var(--cream); font-weight: 500; white-space: nowrap; }
+.finance td { vertical-align: middle; }
+.finance a:not(.btn) { color: var(--teal); }
+
+/* search bar: one rounded row */
+.finance form[method="GET"] { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: flex-end; background: var(--cream); padding: 1rem 1.5rem; border-radius: 2rem; margin-bottom: 1rem; }
+.finance form[method="GET"] .form-control, .finance form[method="GET"] .form-select { width: auto; min-width: 11rem; }
+
+/* forms */
+.finance > form[method="POST"], .finance .no-print form[method="POST"]:not([action]) { background: var(--cream); padding: 1.5rem 1.75rem; border-radius: 1.25rem; max-width: 680px; margin: 0 auto 1rem; }
+.finance label { display: block; font-weight: 500; margin-bottom: .25rem; }
+.finance .form-control, .finance .form-select { border-radius: 1rem; border-color: var(--line); background-color: #fff; }
+.finance form p { margin-bottom: 1rem; }
+.finance .helptext { display: block; font-size: .85rem; color: #6c757d; }
+.finance .errorlist { color: #8c2f2f; list-style: none; padding: 0; margin: 0 0 .25rem; }
+.finance .text-danger { color: #8c2f2f !important; font-weight: 500; }
+
+/* status chips */
+.finance .status { display: inline-block; padding: .2rem .7rem; border-radius: 1rem; font-size: .85rem; font-weight: 500; background: var(--sage); color: var(--teal); font-family: inherit; }
+.finance h3 .status { font-size: 1rem; vertical-align: middle; }
+.finance .status-paid, .finance .status-accepted, .finance .status-active, .finance .status-completed { background: var(--sage); color: var(--teal); }
+.finance .status-overdue, .finance .status-cancelled { background: #f0d4cf; color: #7a2a22; }
+.finance .status-partially-paid, .finance .status-sent { background: #f3e6c4; color: #6b5316; }
+.finance .status-upcoming { background: #d5e3ea; color: #1f4e63; }
+.finance .status-draft { background: #e8e4da; color: #5c5a52; }
+
+/* printing: only the document */
+@media print {
+    .navbar, .no-print, .alert { display: none !important; }
+    body, body:has(.finance) { background: #fff !important; }
+    main.container { max-width: 100%; margin: 0; }
+    .finance::before { display: none; }
+    .finance table { box-shadow: none; }
+}
