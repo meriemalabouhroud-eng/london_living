@@ -83,7 +83,7 @@ def room_delete(request, pk):
                                                    'cancel_url': 'room_list'})
 
 
-@login_required
+@role_required("Residence Manager", "Accommodation Officer", "Reception")
 def room_history(request, pk):
     room = get_object_or_404(Room, id=pk)
     history = room.status_history.all()

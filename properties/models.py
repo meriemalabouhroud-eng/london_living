@@ -192,6 +192,8 @@ class Inspection(models.Model):
 
     room = models.ForeignKey(Room, on_delete=models.CASCADE,
                              related_name="inspections")
+    booking = models.ForeignKey("applications.Booking", on_delete=models.SET_NULL,
+                                null=True, blank=True, related_name="inspections")                         
     inspection_type = models.CharField(max_length=10, choices=TYPE_CHOICES)
     date = models.DateField()
     inspector = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL,
