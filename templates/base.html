@@ -20,15 +20,31 @@
       --line: #d9d3c2;
     }
     body { background: var(--sand); color: var(--ink); font-family: 'Inter', system-ui, sans-serif; }
-    h1, h2, h3, h4, h5, h6, .navbar-brand, .brand-serif {
+    h1, h2, h3, h4, h5, h6, .brand-serif {
       font-family: 'Fraunces', Georgia, serif; font-weight: 500; color: var(--ink);
     }
 
-    /* Navbar */
-    .site-nav { background: var(--cream); border-bottom: 1px solid var(--line); }
-    .site-nav .navbar-brand { font-size: 1.35rem; color: var(--teal); }
-    .site-nav .nav-link { color: var(--ink); font-size: .88rem; padding: .5rem .65rem; }
-    .site-nav .nav-link:hover { color: var(--teal-hover); text-decoration: underline; text-underline-offset: 4px; }
+    /* Layout: sidebar + main */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { --bs-offcanvas-width: 270px; --bs-offcanvas-bg: var(--teal); }
+    .sidebar-inner { background: var(--teal); color: #d8e3e5; min-height: 100%; padding: 1.4rem 1rem 2rem; overflow-y: auto; }
+    @media (min-width: 992px) {
+      .sidebar { width: 260px !important; flex: 0 0 260px !important; background: var(--teal) !important; }
+      .sidebar-inner { position: sticky; top: 0; height: 100vh; }
+    }
+    .side-brand { font-family: 'Fraunces', Georgia, serif; font-size: 1.35rem; color: #fff;
+                  text-decoration: none; display: block; padding: 0 .6rem 1rem; }
+    .side-title { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em;
+                  color: #8fb0b5; margin: 1.2rem .6rem .35rem; }
+    .side-link { display: block; color: #d8e3e5; text-decoration: none; font-size: .9rem;
+                 padding: .45rem .7rem; border-radius: 12px; }
+    .side-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .side-link.active { background: rgba(255,255,255,.16); color: #fff; font-weight: 500; }
+
+    .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar { background: var(--cream); border-bottom: 1px solid var(--line); padding: .6rem 1.5rem;
+              display: flex; align-items: center; gap: .75rem; }
+    .topbar .nav-link { color: var(--ink); font-size: .88rem; padding: .25rem .5rem; }
     .user-pill { background: #fff; border: 1px solid var(--line); border-radius: 999px;
                  padding: .2rem .8rem; font-size: .85rem; }
 
@@ -86,88 +102,116 @@
 
     /* Footer */
     .site-footer { background: var(--teal); color: #d8e3e5; }
-    .site-footer h2 { color: #fff; font-size: 1.8rem; }
+    .site-footer h2 { color: #fff; font-size: 1.6rem; }
   </style>
 </head>
-<body class="d-flex flex-column min-vh-100">
-  <nav class="navbar navbar-expand-xl site-nav">
-    <div class="container">
-      <a class="navbar-brand" href="{% url 'dashboard' %}">London Student Living</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-              aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="mainNav">
-        <div class="navbar-nav me-auto">
-          {% if nav_student %}
-            <a class="nav-link" href="{% url 'my_applications' %}">My applications</a>
-            <a class="nav-link" href="{% url 'my_bookings' %}">My bookings</a>
-          {% endif %}
-          {% if nav_officer %}
-            <a class="nav-link" href="{% url 'application_list' %}">Applications</a>
-            <a class="nav-link" href="{% url 'booking_list' %}">Bookings</a>
-          {% endif %}
-          {% if nav_finance %}
-            <a class="nav-link" href="{% url 'invoice_list' %}">Invoices</a>
-            <a class="nav-link" href="{% url 'payment_list' %}">Payments</a>
-          {% endif %}
-          <a class="nav-link" href="{% url 'room_list' %}">Rooms</a>
-          <a class="nav-link" href="{% url 'availability_search' %}">Availability</a>
-          {% if nav_officer %}
-            <a class="nav-link" href="{% url 'residence_list' %}">Residences</a>
-            <a class="nav-link" href="{% url 'building_list' %}">Buildings</a>
-            <a class="nav-link" href="{% url 'type_list' %}">Types</a>
-            <a class="nav-link" href="{% url 'pricing_list' %}">Pricing</a>
-            <a class="nav-link" href="{% url 'facility_list' %}">Facilities</a>
-            <a class="nav-link" href="{% url 'unavailable_list' %}">Unavailable</a>
-          {% endif %}
-          {% if nav_inspector %}
-            <a class="nav-link" href="{% url 'inspection_list' %}">Inspections</a>
-          {% endif %}
-          <a class="nav-link" href="{% url 'request_list' %}">Maintenance</a>
-          <a class="nav-link" href="{% url 'complaint_list' %}">Complaints</a>
-          {% if nav_manager %}
-            <a class="nav-link" href="{% url 'analytics' %}">Analytics</a>
-            <a class="nav-link" href="{% url 'log_list' %}">Logs</a>
-          {% endif %}
-        </div>
-        <div class="navbar-nav align-items-xl-center gap-2">
-          <a class="nav-link" href="{% url 'notification_list' %}">Notifications
-            {% if unread_count %}<span class="badge rounded-pill bg-danger">{{ unread_count }}</span>{% endif %}
-          </a>
-          <span class="user-pill">{{ user.username }}</span>
-          <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
-          </form>
+<body>
+<div class="app-shell">
+
+  <!-- Sidebar (offcanvas on small screens) -->
+  <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
+    <div class="sidebar-inner">
+      <div class="d-flex justify-content-between align-items-start">
+        <a class="side-brand" href="{% url 'dashboard' %}">London Student Living</a>
+        <button type="button" class="btn-close btn-close-white d-lg-none mt-2"
+                data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>
+      </div>
+
+      <a class="side-link" href="{% url 'dashboard' %}">Dashboard</a>
+
+      {% if nav_student %}
+        <div class="side-title">My space</div>
+        <a class="side-link" href="{% url 'my_applications' %}">My applications</a>
+        <a class="side-link" href="{% url 'my_bookings' %}">My bookings</a>
+      {% endif %}
+
+      {% if nav_officer %}
+        <div class="side-title">Applications</div>
+        <a class="side-link" href="{% url 'application_list' %}">Applications</a>
+        <a class="side-link" href="{% url 'booking_list' %}">Bookings</a>
+      {% endif %}
+
+      {% if nav_finance %}
+        <div class="side-title">Finance</div>
+        <a class="side-link" href="{% url 'invoice_list' %}">Invoices</a>
+        <a class="side-link" href="{% url 'payment_list' %}">Payments</a>
+      {% endif %}
+
+      <div class="side-title">Rooms</div>
+      <a class="side-link" href="{% url 'room_list' %}">Rooms</a>
+      <a class="side-link" href="{% url 'availability_search' %}">Availability</a>
+      {% if nav_inspector %}
+        <a class="side-link" href="{% url 'inspection_list' %}">Inspections</a>
+      {% endif %}
+
+      {% if nav_officer %}
+        <div class="side-title">Properties</div>
+        <a class="side-link" href="{% url 'residence_list' %}">Residences</a>
+        <a class="side-link" href="{% url 'building_list' %}">Buildings</a>
+        <a class="side-link" href="{% url 'type_list' %}">Types</a>
+        <a class="side-link" href="{% url 'pricing_list' %}">Pricing</a>
+        <a class="side-link" href="{% url 'facility_list' %}">Facilities</a>
+        <a class="side-link" href="{% url 'unavailable_list' %}">Unavailable</a>
+      {% endif %}
+
+      <div class="side-title">Support</div>
+      <a class="side-link" href="{% url 'request_list' %}">Maintenance</a>
+      <a class="side-link" href="{% url 'complaint_list' %}">Complaints</a>
+
+      {% if nav_manager %}
+        <div class="side-title">Management</div>
+        <a class="side-link" href="{% url 'analytics' %}">Analytics</a>
+        <a class="side-link" href="{% url 'log_list' %}">Logs</a>
+      {% endif %}
+    </div>
+  </aside>
+
+  <!-- Main area -->
+  <div class="app-main">
+    <header class="topbar">
+      <button class="btn btn-secondary btn-sm d-lg-none" type="button"
+              data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar">Menu</button>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a class="nav-link" href="{% url 'notification_list' %}">Notifications
+          {% if unread_count %}<span class="badge rounded-pill bg-danger">{{ unread_count }}</span>{% endif %}
+        </a>
+        <span class="user-pill">{{ user.username }}</span>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="container-xxl px-3 px-lg-4 my-4 flex-grow-1">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer mt-4">
+      <div class="container-xxl px-3 px-lg-4 py-4">
+        <div class="row gy-2 align-items-center">
+          <div class="col-md-6"><h2 class="mb-0">London Student Living</h2></div>
+          <div class="col-md-6 small">
+            Student residences in Camden, Greenwich, Islington, Southwark and Tower Hamlets.
+          </div>
         </div>
       </div>
-    </div>
-  </nav>
+    </footer>
+  </div>
+</div>
 
-  <main class="container my-5 flex-grow-1">
-    {% for message in messages %}
-      <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer class="site-footer mt-5">
-    <div class="container py-5">
-      <div class="row gy-3">
-        <div class="col-md-6"><h2>London Student Living</h2></div>
-        <div class="col-md-6 small">
-          Student residences in Camden, Greenwich, Islington, Southwark and Tower Hamlets.
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-    document.querySelectorAll("main input:not([type=checkbox]):not([type=hidden]), main textarea")
-      .forEach(el => el.classList.add("form-control"));
-    document.querySelectorAll("main select").forEach(el => el.classList.add("form-select"));
-  </script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.querySelectorAll("main input:not([type=checkbox]):not([type=hidden]), main textarea")
+    .forEach(el => el.classList.add("form-control"));
+  document.querySelectorAll("main select").forEach(el => el.classList.add("form-select"));
+  // highlight the current page in the sidebar
+  document.querySelectorAll(".side-link").forEach(a => {
+    if (a.getAttribute("href") === window.location.pathname) a.classList.add("active");
+  });
+</script>
 </body>
 </html>
