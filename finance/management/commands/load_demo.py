@@ -50,7 +50,13 @@ class Command(BaseCommand):
             Room.objects.get_or_create(code=code, defaults={
                 "residence": residence, "room_type": "studio", "weekly_rate": 100, "status": status})
         room = Room.objects.get(code="DEMO-R1")
-        student = Student.objects.create(first_name="Lina", last_name="Demo",
+        # a student account to log in with (username lina_demo, password demo1234)
+        student_group, created = Group.objects.get_or_create(name="Student")
+        student_user, created = User.objects.get_or_create(username="lina_demo")
+        student_user.set_password("demo1234")
+        student_user.save()
+        student_user.groups.add(student_group)
+        student = Student.objects.create(first_name="Lina", last_name="Demo", user=student_user,
                                          email="demo.student@example.com", date_of_birth=date(2004, 5, 10))
         application = Application.objects.create(student=student, arrival_date=start, end_date=end,
                                                  weekly_budget=120, status="accepted")
@@ -89,4 +95,4 @@ class Command(BaseCommand):
         for invoice in invoices:
             self.stdout.write(invoice.number + ": balance " + str(invoice.balance()) + ", " + invoice.status())
         self.stdout.write("Deposit remaining: " + str(deposit.remaining()))
-        self.stdout.write("Login: finance_demo / demo1234")
+        self.stdout.write("Logins: finance_demo / demo1234 and lina_demo / demo1234")

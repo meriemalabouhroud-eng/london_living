@@ -12,4 +12,5 @@ def navigation(request):
         "nav_officer": has_role(user, "Accommodation Officer", "Residence Manager"),
         "nav_finance": has_role(user, "Finance Officer", "Residence Manager"),
         "nav_student": user.groups.filter(name="Student").exists(),
+        "nav_inspector": has_role(user, "Reception", "Residence Manager"),
     }
