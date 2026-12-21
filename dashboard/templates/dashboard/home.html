@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% include "theme.html" %}
+{% include "dashboard/_ui.html" %}
 <div class="lsl">
 <h2>Dashboard</h2>
 <p class="lsl-sub">Welcome {{ user.username }}</p>
 
 <div class="text-center mb-3">
-  {% if can_occupancy %}<a class="btn btn-outline-primary" href="{% url 'analytics' %}">Occupancy analytics</a>{% endif %}
-  {% if can_applications %}<a class="btn btn-outline-primary" href="{% url 'application_analytics' %}">Application analytics</a>{% endif %}
+  {% if can_occupancy %}<a class="btn btn-outline-secondary" href="{% url 'analytics' %}">Occupancy analytics</a>{% endif %}
+  {% if can_applications %}<a class="btn btn-outline-secondary" href="{% url 'application_analytics' %}">Application analytics</a>{% endif %}
 </div>
 
 <div class="lsl-stats">
@@ -101,7 +101,7 @@
         <a href="{% url f.url_name %}">{{ f.get_url_name_display }}</a>
         <form method="post" action="{% url 'remove_favourite' f.pk %}">
           {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+          <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
         </form>
       </li>
     {% empty %}
@@ -115,7 +115,7 @@
         <option value="{{ value }}">{{ label }}</option>
       {% endfor %}
     </select>
-    <button type="submit" class="btn btn-primary">Add</button>
+    <button type="submit" class="btn btn-outline-secondary">Add</button>
   </form>
 </div>
 </div>

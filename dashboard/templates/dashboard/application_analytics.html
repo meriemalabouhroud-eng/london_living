@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-{% include "theme.html" %}
+{% include "dashboard/_ui.html" %}
 <div class="lsl">
 <h2>Application analysis</h2>
 <p class="lsl-sub">Where applications come from and how many become bookings.</p>
@@ -34,10 +34,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   const data = JSON.parse(document.getElementById("chart-data").textContent);
-  const palette = ["#06343b", "#7fa39b", "#cfd9d3", "#c97b4a", "#e3b98f", "#8a9a5b"];
+  const palette = ["#063a46", "#5f8a8b", "#b9c9c3", "#c97b4a", "#e3b98f", "#8a9a5b"];
   Chart.defaults.font.family = "Inter, system-ui, sans-serif";
-  Chart.defaults.color = "#5d6b6e";
-
+  Chart.defaults.color = "#6b7377";
   function drawChart(id, type, part) {
     const many = type === "pie";
     new Chart(document.getElementById(id), {
