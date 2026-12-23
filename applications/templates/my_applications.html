@@ -1,16 +1,31 @@
-<p><a href="{% url 'my_profile' %}">My profile</a> | <a href="{% url 'my_bookings' %}">My bookings</a></p>
-<h4>My applications</h4>
-<a href="{% url 'my_application_add' %}">New application</a>
-<ul>
-  {% for a in student.applications.all %}
-  <li>{{ a.arrival_date }} → {{ a.end_date }} : {{ a.get_status_display }}
-    {% if a.status == "refused" %}({{ a.decisions.first.comment }}){% endif %}
-    {% if a.missing_items %}<br>Missing: {{ a.missing_items|join:", " }}{% endif %}
-    {% if a.status != "refused" and a.status != "withdrawn" %}
-    <form method="post" action="{% url 'my_application_withdraw' a.id %}" style="display:inline">
-      {% csrf_token %}<button>Withdraw</button>
-    </form>
-    {% endif %}
-  </li>
-  {% empty %}<li>No application yet.</li>{% endfor %}
-</ul>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+{% include 'my_nav.html' %}
+<div class="page-head">
+  <h3>My applications</h3>
+  <div class="actions d-print-none"><a class="btn btn-primary" href="{% url 'my_application_add' %}">New application</a></div>
+</div>
+<div class="panel">
+  <table class="table table-hover">
+    <thead><tr><th>Dates</th><th>Status</th><th>Missing</th><th></th></tr></thead>
+    {% for a in student.applications.all %}
+    <tr>
+      <td>{{ a.arrival_date }} → {{ a.end_date }}</td>
+      <td><span class="chip chip-{{ a.status }}">{{ a.get_status_display }}</span>
+          {% if a.status == "refused" %}<div class="empty">{{ a.decisions.first.comment }}</div>{% endif %}</td>
+      <td class="missing">{% if a.missing_items %}{{ a.missing_items|join:", " }}{% endif %}</td>
+      <td class="text-end">
+        {% if a.status != "refused" and a.status != "withdrawn" %}
+        <form method="post" action="{% url 'my_application_withdraw' a.id %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Withdraw</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="4" class="empty">No application yet.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

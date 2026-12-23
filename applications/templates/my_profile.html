@@ -1,7 +1,18 @@
-<p><a href="{% url 'my_documents' %}">My documents</a> | <a href="{% url 'my_applications' %}">My applications</a> | <a href="{% url 'my_guarantor' %}">My guarantor</a></p>
-<h4>My profile ({{ student.email }})</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+{% include 'my_nav.html' %}
+<div class="page-head"><h3>My profile</h3></div>
+<div class="panel form-panel">
+  <p class="empty">Signed in as {{ student.email }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Save</button>
+  </form>
+</div>
+</div>
+{% endblock %}

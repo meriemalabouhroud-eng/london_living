@@ -1,17 +1,36 @@
-<h4>Applications</h4>
-<form method="get">
-  <input name="search" value="{{ request.GET.search }}" placeholder="Student name">
-  <input name="borough" value="{{ request.GET.borough }}" placeholder="Borough">
-  <select name="status">
-    <option value="">All</option>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+<div class="page-head">
+  <h3>Applications</h3>
+  <div class="actions d-print-none">
+    <a class="btn btn-primary" href="{% url 'application_add' %}">New application</a>
+    <button class="btn btn-secondary" onclick="window.print()">Print</button>
+  </div>
+</div>
+<form method="get" class="filter-bar d-print-none">
+  <input class="form-control" name="search" value="{{ request.GET.search }}" placeholder="Student name">
+  <input class="form-control" name="borough" value="{{ request.GET.borough }}" placeholder="Borough">
+  <select class="form-select" name="status">
+    <option value="">All statuses</option>
     {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
-  <button>Filter</button>
+  <button class="btn btn-primary">Filter</button>
 </form>
-<button onclick="window.print()">Print</button>
-<a href="{% url 'application_add' %}">New application</a>
-<ul>
-  {% for a in applications %}
-  <li><a href="{% url 'application_detail' a.id %}">{{ a.student }}</a> : {{ a.get_status_display }}</li>
-  {% empty %}<li>No application.</li>{% endfor %}
-</ul>
+<div class="panel">
+  <table class="table table-hover">
+    <thead><tr><th>Student</th><th>Arrival</th><th>Until</th><th>Budget / week</th><th>Status</th></tr></thead>
+    {% for a in applications %}
+    <tr>
+      <td><a href="{% url 'application_detail' a.id %}">{{ a.student }}</a></td>
+      <td>{{ a.arrival_date }}</td><td>{{ a.end_date }}</td><td>£{{ a.weekly_budget }}</td>
+      <td><span class="chip chip-{{ a.status }}">{{ a.get_status_display }}</span></td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="empty">No application.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

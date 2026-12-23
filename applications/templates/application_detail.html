@@ -1,30 +1,50 @@
-<h4>{{ application.student }} : {{ application.get_status_display }}</h4>
-<p>{{ application.arrival_date }} → {{ application.end_date }}, £{{ application.weekly_budget }}/week</p>
-<ol>
-  {% for c in application.choices.all %}
-  <li>{{ c.room_type }} - {{ c.residence|default:c.borough }}</li>
-  {% endfor %}
-</ol>
-<h5>Missing items</h5>
-<ul>
-  {% for item in application.missing_items %}<li>{{ item }}</li>
-  {% empty %}<li>Complete file.</li>{% endfor %}
-</ul>
-<a href="{% url 'application_edit' application.id %}">Edit</a> |
-<a href="{% url 'application_list' %}">Back</a>
-<h5>Decision</h5>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save decision</button>
-</form>
-
-<h5>History</h5>
-<ul>
-  {% for d in application.decisions.all %}
-  <li>{{ d.decided_at|date:"d/m/Y H:i" }} - {{ d.get_status_display }} {{ d.comment }}</li>
-  {% empty %}<li>No decision yet.</li>{% endfor %}
-</ul>
-{% if application.status == "accepted" %}
-<a href="{% url 'offer_add' application.id %}">Offer a room</a>
-{% endif %}
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Application{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+<div class="page-head">
+  <h3>{{ application.student }}</h3>
+  <div class="actions d-print-none">
+    <a class="btn btn-secondary" href="{% url 'application_list' %}">Back</a>
+    <a class="btn btn-secondary" href="{% url 'application_edit' application.id %}">Edit</a>
+    {% if application.status == "accepted" %}<a class="btn btn-primary" href="{% url 'offer_add' application.id %}">Offer a room</a>{% endif %}
+  </div>
+</div>
+<div class="panel">
+  <p><span class="chip chip-{{ application.status }}">{{ application.get_status_display }}</span>
+     &nbsp;{{ application.arrival_date }} → {{ application.end_date }}, £{{ application.weekly_budget }}/week</p>
+  <h5>Choices</h5>
+  <ol>
+    {% for c in application.choices.all %}<li>{{ c.room_type }} - {{ c.residence|default:c.borough }}</li>{% endfor %}
+  </ol>
+  <h5>Missing items</h5>
+  <ul>
+    {% for item in application.missing_items %}<li class="missing">{{ item }}</li>{% empty %}<li class="empty">Complete file.</li>{% endfor %}
+  </ul>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel form-panel h-100">
+      <h5 class="mt-0">Decision</h5>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Save decision</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <h5 class="mt-0">History</h5>
+      <ul class="mb-0">
+        {% for d in application.decisions.all %}
+        <li>{{ d.decided_at|date:"d/m/Y H:i" }} - <span class="chip chip-{{ d.status }}">{{ d.get_status_display }}</span> {{ d.comment }}</li>
+        {% empty %}<li class="empty">No decision yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

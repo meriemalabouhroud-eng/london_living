@@ -1,6 +1,17 @@
-<h4>Offer a room to {{ application.student }}</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Send offer</button>
-</form>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Offer a room{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+<div class="page-head"><h3>Offer a room</h3></div>
+<div class="panel form-panel">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Send offer</button>
+    <a class="btn btn-secondary" href="{% url 'application_detail' application.id %}">Cancel</a>
+  </form>
+</div>
+</div>
+{% endblock %}

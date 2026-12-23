@@ -1,28 +1,40 @@
-<h4>Bookings</h4>
-<form method="get">
-  <input name="search" value="{{ request.GET.search }}" placeholder="Student name">
-  <input type="date" name="date" value="{{ request.GET.date }}">
-  <select name="status">
-    <option value="">All</option>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+<div class="page-head">
+  <h3>Bookings</h3>
+  <div class="actions d-print-none"><button class="btn btn-secondary" onclick="window.print()">Print</button></div>
+</div>
+<form method="get" class="filter-bar d-print-none">
+  <input class="form-control" name="search" value="{{ request.GET.search }}" placeholder="Student name">
+  <input class="form-control" type="date" name="date" value="{{ request.GET.date }}">
+  <select class="form-select" name="status">
+    <option value="">All statuses</option>
     {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
-  <button>Filter</button>
+  <button class="btn btn-primary">Filter</button>
 </form>
-<button onclick="window.print()">Print</button>
-{% for m in messages %}<p style="color:red">{{ m }}</p>{% endfor %}
-<ul>
-  {% for b in bookings %}
-  <li>{{ b }} → {{ b.end_date }} : {{ b.get_status_display }}
-    {% if b.status == "pending" %}
-    <form method="post" action="{% url 'booking_status' b.id 'confirmed' %}" style="display:inline">
-      {% csrf_token %}<button>Student accepts</button>
-    </form>
-    {% endif %}
-    {% if b.status != "cancelled" %}
-    <form method="post" action="{% url 'booking_status' b.id 'cancelled' %}" style="display:inline">
-      {% csrf_token %}<button>Cancel</button>
-    </form>
-    {% endif %}
-  </li>
-  {% empty %}<li>No booking.</li>{% endfor %}
-</ul>
+<div class="panel">
+  <table class="table table-hover">
+    <thead><tr><th>Student</th><th>Room</th><th>From</th><th>To</th><th>Status</th><th class="d-print-none"></th></tr></thead>
+    {% for b in bookings %}
+    <tr>
+      <td>{{ b.student }}</td><td>{{ b.room }}</td><td>{{ b.start_date }}</td><td>{{ b.end_date }}</td>
+      <td><span class="chip chip-{{ b.status }}">{{ b.get_status_display }}</span></td>
+      <td class="d-print-none text-end">
+        {% if b.status == "pending" %}
+        <form method="post" action="{% url 'booking_status' b.id 'confirmed' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary">Student accepts</button></form>
+        {% endif %}
+        {% if b.status != "cancelled" %}
+        <form method="post" action="{% url 'booking_status' b.id 'cancelled' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Cancel</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="6" class="empty">No booking.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

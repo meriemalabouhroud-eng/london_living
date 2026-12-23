@@ -1,17 +1,27 @@
-<p><a href="{% url 'my_profile' %}">My profile</a> | <a href="{% url 'my_applications' %}">My applications</a></p>
-<h4>My bookings</h4>
-{% for m in messages %}<p style="color:red">{{ m }}</p>{% endfor %}
-<ul>
-  {% for b in bookings %}
-  <li>{{ b.room }} : {{ b.start_date }} → {{ b.end_date }} : {{ b.get_status_display }}
-    {% if b.status == "pending" %}
-    <form method="post" action="{% url 'my_booking_answer' b.id 'confirmed' %}" style="display:inline">
-      {% csrf_token %}<button>Accept</button>
-    </form>
-    <form method="post" action="{% url 'my_booking_answer' b.id 'cancelled' %}" style="display:inline">
-      {% csrf_token %}<button>Refuse</button>
-    </form>
-    {% endif %}
-  </li>
-  {% empty %}<li>No booking.</li>{% endfor %}
-</ul>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+{% include 'my_nav.html' %}
+<div class="page-head"><h3>My bookings</h3></div>
+<div class="panel">
+  <table class="table table-hover">
+    <thead><tr><th>Room</th><th>From</th><th>To</th><th>Status</th><th></th></tr></thead>
+    {% for b in bookings %}
+    <tr>
+      <td>{{ b.room }}</td><td>{{ b.start_date }}</td><td>{{ b.end_date }}</td>
+      <td><span class="chip chip-{{ b.status }}">{{ b.get_status_display }}</span></td>
+      <td class="text-end">
+        {% if b.status == "pending" %}
+        <form method="post" action="{% url 'my_booking_answer' b.id 'confirmed' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary">Accept</button></form>
+        <form method="post" action="{% url 'my_booking_answer' b.id 'cancelled' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Refuse</button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="5" class="empty">No booking.</td></tr>{% endfor %}
+  </table>
+</div>
+</div>
+{% endblock %}

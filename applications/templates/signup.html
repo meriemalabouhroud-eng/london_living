@@ -1,7 +1,17 @@
-<h4>Create your student account</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Sign up</button>
-</form>
-<a href="{% url 'login' %}">I already have an account</a>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/applications.css' %}">
+<div class="app-page">
+<div class="page-head"><h3>Create your student account</h3></div>
+<div class="panel form-panel">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Sign up</button>
+    <a class="btn btn-secondary" href="{% url 'login' %}">I already have an account</a>
+  </form>
+</div>
+</div>
+{% endblock %}
