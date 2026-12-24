@@ -1,7 +1,23 @@
-<p>Delete {{ university.name }}?</p>
-<p style="color:red">{{ error }}</p>
-<form method="post">
-  {% csrf_token %}
-  <button type="submit">Yes, delete</button>
-  <a href="{% url 'university_list' %}">Cancel</a>
-</form>
+{% extends 'base.html' %}
+{% block title %}Delete university{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Students</span>
+  <h1 class="display-6 mt-2">Delete university</h1>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bg-white rounded-4 p-4 border">
+      <form method="POST">
+        {% csrf_token %}
+        <p>Delete <strong>{{ university.name }}</strong>?</p>
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-danger" type="submit">Yes, delete</button>
+          <a class="btn btn-secondary" href="{% url 'university_list' %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

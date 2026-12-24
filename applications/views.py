@@ -214,7 +214,7 @@ def booking_status(request, pk, status):
             booking.save()
             log_action(request, "update", booking)
         except ValidationError as error:
-            messages.error(request, " ".join(error.messages))
+            messages.warning(request, " ".join(error.messages))
     return redirect("booking_list")
 def signup(request):
     form = SignupForm(request.POST or None)
@@ -283,7 +283,7 @@ def my_booking_answer(request, pk, status):
             booking.save()
             log_action(request, "update", booking)
         except ValidationError as error:
-            messages.error(request, " ".join(error.messages))
+            messages.warning(request, " ".join(error.messages))
     return redirect("my_bookings")
 
 @role_required("Student")

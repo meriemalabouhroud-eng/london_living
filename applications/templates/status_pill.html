@@ -1,0 +1,1 @@
+<span class="pill {% if status == "accepted" or status == "confirmed" %}status-available{% elif status == "pending" or status == "review" or status == "waiting" %}status-reserved{% elif status == "new" or status == "incomplete" %}status-being_prepared{% else %}status-unavailable{% endif %}">{{ label }}</span>
