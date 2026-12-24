@@ -14,6 +14,9 @@ class Favourite(models.Model):
         ("booking_list", "Bookings"),
         ("room_add", "Add a room"),
         ("analytics", "Occupancy analytics"),
+        ("invoice_list", "Invoices"),
+        ("payment_list", "Payments"),
+        ("payment_add", "Record a payment"),
     ]
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     url_name = models.CharField(max_length=50, choices=SHORTCUTS)

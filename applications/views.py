@@ -10,6 +10,7 @@ from .forms import SignupForm, MyProfileForm, MyApplicationForm
 from accounts.utils import log_action
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
+from properties.services import change_room_status
 
 @role_required("Accommodation Officer")
 def university_list(request):
@@ -135,6 +136,14 @@ def document_delete(request, pk):
         log_action(request, "delete", document)
         document.delete()
     return redirect("document_list", student_id=document.student_id)
+def sync_room_status(booking, user):
+    # A confirmed booking reserves the room; a cancelled one frees it again
+    room = booking.room
+    if booking.status == "confirmed" and room.status == "available":
+        change_room_status(room, "reserved", user, f"Booking {booking.id} confirmed")
+    elif (booking.status == "cancelled" and room.status == "reserved"
+          and not room.booking_set.filter(status="confirmed").exists()):
+        change_room_status(room, "available", user, f"Booking {booking.id} cancelled")
 @role_required("Accommodation Officer", "Reception", "Residence Manager")
 def application_list(request):
     q = request.GET.get("search", "")
@@ -212,6 +221,7 @@ def booking_status(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            sync_room_status(booking, request.user)
             log_action(request, "update", booking)
         except ValidationError as error:
             messages.warning(request, " ".join(error.messages))
@@ -281,6 +291,7 @@ def my_booking_answer(request, pk, status):
         try:
             booking.full_clean()
             booking.save()
+            sync_room_status(booking, request.user)
             log_action(request, "update", booking)
         except ValidationError as error:
             messages.warning(request, " ".join(error.messages))

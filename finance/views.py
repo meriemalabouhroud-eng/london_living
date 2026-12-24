@@ -2,6 +2,7 @@ import calendar
 from datetime import date, timedelta
 from accounts.decorators import role_required
 from accounts.utils import log_action
+from dashboard.notifications import notify
 from django.shortcuts import render, redirect
 from django.utils import timezone
 from applications.models import Student
@@ -13,6 +14,12 @@ from .models import SecurityDeposit, DepositTransaction
 AGREEMENT_ROLES = ("Accommodation Officer", "Residence Manager")
 FINANCE_ROLES = ("Finance Officer", "Residence Manager")
 VIEW_ROLES = ("Accommodation Officer", "Residence Manager", "Finance Officer")
+
+def tell_student(student, message):
+    # the student only gets a notification if he or she has a login
+    if student.user:
+        notify(student.user, message)
+
 
 NEXT_STATUS = {"draft": "sent", "sent": "accepted", "accepted": "active", "active": "completed"}
 
@@ -226,6 +233,7 @@ def invoice_create(request, pk):
             separate_items="Security deposit: £" + str(deposit) if deposit else "",
         )
         log_action(request, "create", invoice)
+        tell_student(invoice.ID_student, invoice.number + ": £" + str(invoice.amount) + " due on " + str(invoice.due_date))
     return redirect("schedule", pk=agreement.ID_agreement)
 
 
@@ -285,6 +293,7 @@ def payment_add(request):
             payment.save()
             make_receipt(payment)
             log_action(request, "create", payment)
+            tell_student(payment.ID_student, "Payment of £" + str(payment.amount) + " received")
             return redirect("payment_detail", pk=payment.ID_payment)
     else:
         form = PaymentForm()

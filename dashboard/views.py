@@ -12,6 +12,8 @@ from datetime import timedelta
 from django.utils import timezone
 from applications.models import Application, ApplicationChoice, Booking
 from .stats import monthly_occupancy
+from finance.models import Invoice, Payment, PaymentDue
+from django.db.models import Sum
 @login_required
 def home(request):
     return render(request, "dashboard/home.html", {
@@ -21,9 +23,21 @@ def home(request):
         "can_occupancy": has_role(request.user, "Residence Manager"),
         "can_applications": has_role(request.user, "Residence Manager", "Accommodation Officer"),
         **get_student_data(request.user),
+        "balances": get_balances() if has_role(request.user, "Finance Officer") else None,
     })
 
+def unpaid_invoices(student=None):
+    invoices = Invoice.objects.filter(is_cancelled=False).select_related("ID_student").order_by("due_date")
+    if student is not None:
+        invoices = invoices.filter(ID_student=student)
+    return [i for i in invoices if i.balance() > 0]
 
+
+def get_balances():
+    totals = {}
+    for invoice in unpaid_invoices():
+        totals[invoice.ID_student] = totals.get(invoice.ID_student, 0) + invoice.balance()
+    return sorted(totals.items(), key=lambda pair: pair[1], reverse=True)[:10]
 def get_student_data(user):
     student = getattr(user, "student", None)
     if student is None:
@@ -32,6 +46,7 @@ def get_student_data(user):
         "student": student,
         "applications": student.applications.order_by("-created_at"),
         "bookings": Booking.objects.filter(student=student).select_related("room").order_by("-start_date"),
+        "dues": [(i, i.balance(), i.status()) for i in unpaid_invoices(student)],
         "latest_notifications": Notification.objects.filter(user=user).order_by("-created_at")[:5],
     }
 
@@ -63,7 +78,18 @@ def get_cards(user):
             ("Incomplete files", sum(bool(a.missing_items()) for a in incomplete)),
             ("Awaiting decision", to_decide.count()),
             ("Bookings to confirm", Booking.objects.filter(status="pending").count()),
-        ]    
+        ]   
+    if has_role(user, "Finance Officer"):
+        today = timezone.localdate()
+        unpaid = unpaid_invoices()
+        received = Payment.objects.filter(payment_date__year=today.year, payment_date__month=today.month)
+        cards += [
+            ("Dues next 30 days", PaymentDue.objects.filter(
+                is_cancelled=False, due_date__range=(today, today + timedelta(days=30))).count()),
+            ("Payments this month", received.aggregate(t=Sum("amount"))["t"] or 0),
+            ("Unpaid invoices", len(unpaid)),
+            ("Overdue invoices", sum(i.status() == "overdue" for i in unpaid)),
+        ]     
     if user.groups.filter(name="Student").exists():
         cards += [
             ("My open requests", open_requests.filter(student=user).count()),
