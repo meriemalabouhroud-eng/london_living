@@ -1,7 +1,21 @@
-<p><a href="{% url 'my_documents' %}">My documents</a> | <a href="{% url 'my_applications' %}">My applications</a> | <a href="{% url 'my_guarantor' %}">My guarantor</a></p>
-<h4>My profile ({{ student.email }})</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">My space</span>
+  <h1 class="display-6 mt-2">My profile</h1>
+</div>
+{% include 'my_nav.html' %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bg-white rounded-4 p-4 border">
+      <form method="POST">
+        {% csrf_token %}
+        <p class="text-muted">Signed in as {{ student.email }}</p>
+        {{ form.as_p }}
+        <button class="btn btn-primary mt-2" type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,30 +1,47 @@
-<h4>{{ application.student }} : {{ application.get_status_display }}</h4>
-<p>{{ application.arrival_date }} → {{ application.end_date }}, £{{ application.weekly_budget }}/week</p>
-<ol>
-  {% for c in application.choices.all %}
-  <li>{{ c.room_type }} - {{ c.residence|default:c.borough }}</li>
-  {% endfor %}
-</ol>
-<h5>Missing items</h5>
-<ul>
-  {% for item in application.missing_items %}<li>{{ item }}</li>
-  {% empty %}<li>Complete file.</li>{% endfor %}
-</ul>
-<a href="{% url 'application_edit' application.id %}">Edit</a> |
-<a href="{% url 'application_list' %}">Back</a>
-<h5>Decision</h5>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save decision</button>
-</form>
-
-<h5>History</h5>
-<ul>
-  {% for d in application.decisions.all %}
-  <li>{{ d.decided_at|date:"d/m/Y H:i" }} - {{ d.get_status_display }} {{ d.comment }}</li>
-  {% empty %}<li>No decision yet.</li>{% endfor %}
-</ul>
-{% if application.status == "accepted" %}
-<a href="{% url 'offer_add' application.id %}">Offer a room</a>
-{% endif %}
+{% extends 'base.html' %}
+{% block title %}Application{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Applications</span>
+  <h1 class="display-6 mt-2">{{ application.student }}</h1>
+</div>
+<div class="d-flex gap-2 justify-content-center mb-4 d-print-none">
+  <a class="btn btn-secondary" href="{% url 'application_list' %}">Back</a>
+  <a class="btn btn-secondary" href="{% url 'application_edit' application.id %}">Edit</a>
+  {% if application.status == "accepted" %}<a class="btn btn-primary" href="{% url 'offer_add' application.id %}">Offer a room</a>{% endif %}
+</div>
+<div class="bg-white rounded-4 p-4 border mb-4">
+  <p>{% include 'status_pill.html' with status=application.status label=application.get_status_display %}
+     &nbsp;{{ application.arrival_date }} → {{ application.end_date }}, £{{ application.weekly_budget }}/week</p>
+  <h5>Choices</h5>
+  <ol>
+    {% for c in application.choices.all %}<li>{{ c.room_type }} - {{ c.residence|default:c.borough }}</li>{% endfor %}
+  </ol>
+  <h5>Missing items</h5>
+  <ul class="mb-0">
+    {% for item in application.missing_items %}<li class="text-danger">{{ item }}</li>{% empty %}<li class="text-muted">Complete file.</li>{% endfor %}
+  </ul>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="bg-white rounded-4 p-4 border h-100">
+      <h5>Decision</h5>
+      <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary mt-2" type="submit">Save decision</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="bg-white rounded-4 p-4 border h-100">
+      <h5>History</h5>
+      <ul class="mb-0">
+        {% for d in application.decisions.all %}
+        <li>{{ d.decided_at|date:"d/m/Y H:i" }} - {% include 'status_pill.html' with status=d.status label=d.get_status_display %} {{ d.comment }}</li>
+        {% empty %}<li class="text-muted">No decision yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

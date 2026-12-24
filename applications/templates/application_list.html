@@ -1,17 +1,35 @@
-<h4>Applications</h4>
-<form method="get">
-  <input name="search" value="{{ request.GET.search }}" placeholder="Student name">
-  <input name="borough" value="{{ request.GET.borough }}" placeholder="Borough">
-  <select name="status">
-    <option value="">All</option>
-    {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select>
-  <button>Filter</button>
+{% extends 'base.html' %}
+{% block title %}Applications{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Applications</span>
+  <h1 class="display-6 mt-2">Applications</h1>
+</div>
+<form method="GET" class="row g-2 mb-4 search-bar justify-content-center d-print-none">
+  <div class="col-md-3"><input type="text" name="search" placeholder="Student name" value="{{ request.GET.search }}"></div>
+  <div class="col-md-3"><input type="text" name="borough" placeholder="Borough" value="{{ request.GET.borough }}"></div>
+  <div class="col-md-3"><select name="status">
+      <option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if value == request.GET.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div class="col-auto"><button class="btn btn-primary" type="submit">Search</button></div>
+  <div class="col-auto"><a class="btn btn-secondary" href="{% url 'application_add' %}">New application</a></div>
+  <div class="col-auto"><button class="btn btn-outline-secondary" type="button" onclick="window.print()">Print</button></div>
 </form>
-<button onclick="window.print()">Print</button>
-<a href="{% url 'application_add' %}">New application</a>
-<ul>
-  {% for a in applications %}
-  <li><a href="{% url 'application_detail' a.id %}">{{ a.student }}</a> : {{ a.get_status_display }}</li>
-  {% empty %}<li>No application.</li>{% endfor %}
-</ul>
+<div class="table-responsive rounded-4 overflow-hidden border">
+  <table class="table table-striped table-hover align-middle mb-0">
+    <thead><tr><th>Student</th><th>Arrival</th><th>Until</th><th>Budget / week</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for a in applications %}
+      <tr>
+        <td><a href="{% url 'application_detail' a.id %}">{{ a.student }}</a></td>
+        <td>{{ a.arrival_date }}</td><td>{{ a.end_date }}</td><td>£{{ a.weekly_budget }}</td>
+        <td>{% include 'status_pill.html' with status=a.status label=a.get_status_display %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No application.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,6 +1,22 @@
-<h4>Offer a room to {{ application.student }}</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Send offer</button>
-</form>
+{% extends 'base.html' %}
+{% block title %}Offer a room{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Applications</span>
+  <h1 class="display-6 mt-2">Offer a room</h1>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bg-white rounded-4 p-4 border">
+      <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" type="submit">Send offer</button>
+          <a class="btn btn-secondary" href="{% url 'application_detail' application.id %}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

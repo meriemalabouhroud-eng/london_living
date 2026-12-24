@@ -1,17 +1,30 @@
-<p><a href="{% url 'my_profile' %}">My profile</a> | <a href="{% url 'my_applications' %}">My applications</a></p>
-<h4>My bookings</h4>
-{% for m in messages %}<p style="color:red">{{ m }}</p>{% endfor %}
-<ul>
-  {% for b in bookings %}
-  <li>{{ b.room }} : {{ b.start_date }} → {{ b.end_date }} : {{ b.get_status_display }}
-    {% if b.status == "pending" %}
-    <form method="post" action="{% url 'my_booking_answer' b.id 'confirmed' %}" style="display:inline">
-      {% csrf_token %}<button>Accept</button>
-    </form>
-    <form method="post" action="{% url 'my_booking_answer' b.id 'cancelled' %}" style="display:inline">
-      {% csrf_token %}<button>Refuse</button>
-    </form>
-    {% endif %}
-  </li>
-  {% empty %}<li>No booking.</li>{% endfor %}
-</ul>
+{% extends 'base.html' %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">My space</span>
+  <h1 class="display-6 mt-2">My bookings</h1>
+</div>
+{% include 'my_nav.html' %}
+<div class="table-responsive rounded-4 overflow-hidden border">
+  <table class="table table-striped table-hover align-middle mb-0">
+    <thead><tr><th>Room</th><th>From</th><th>To</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for b in bookings %}
+      <tr>
+        <td>{{ b.room }}</td><td>{{ b.start_date }}</td><td>{{ b.end_date }}</td>
+        <td>{% include 'status_pill.html' with status=b.status label=b.get_status_display %}</td>
+        <td class="text-end">
+          {% if b.status == "pending" %}
+          <form method="POST" action="{% url 'my_booking_answer' b.id 'confirmed' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary">Accept</button></form>
+          <form method="POST" action="{% url 'my_booking_answer' b.id 'cancelled' %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Refuse</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No booking.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

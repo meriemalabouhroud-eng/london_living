@@ -1,7 +1,22 @@
-<h4>Create your student account</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Sign up</button>
-</form>
-<a href="{% url 'login' %}">I already have an account</a>
+{% extends 'base.html' %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Student</span>
+  <h1 class="display-6 mt-2">Create your account</h1>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bg-white rounded-4 p-4 border">
+      <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" type="submit">Sign up</button>
+          <a class="btn btn-secondary" href="{% url 'login' %}">I already have an account</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

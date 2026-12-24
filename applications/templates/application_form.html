@@ -1,10 +1,25 @@
-<h4>Application</h4>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <h5>Choices (1 = preferred)</h5>
-  {{ formset.management_form }}
-  {{ formset.non_form_errors }}
-  {% for f in formset %}<fieldset>{{ f.as_p }}</fieldset>{% endfor %}
-  <button type="submit">Save</button>
-</form>
+{% extends 'base.html' %}
+{% block title %}Application{% endblock %}
+{% block content %}
+<div class="text-center mb-4">
+  <span class="pill-label">Applications</span>
+  <h1 class="display-6 mt-2">Application</h1>
+</div>
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="bg-white rounded-4 p-4 border">
+      <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <h5 class="mt-4">Choices (1 = preferred)</h5>
+        {{ formset.management_form }}
+        {{ formset.non_form_errors }}
+        {% for f in formset %}<div class="border rounded-4 p-3 mb-3">{{ f.as_p }}</div>{% endfor %}
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
